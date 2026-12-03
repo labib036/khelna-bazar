@@ -99,11 +99,11 @@ export default function AdminCouponsPage() {
     <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-black text-[#18191F] dark:text-white flex items-center gap-2.5">
-              <Tag className="w-6 h-6 text-[#DC012B]" />
+            <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[var(--text-primary)] flex items-center gap-2.5">
+              <Tag className="w-6 h-6 text-[var(--primary)]" />
               <span>Promotional Coupons &amp; Discounts</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
               Create discount promo codes for flash campaigns and customer savings.
             </p>
           </div>
@@ -123,7 +123,7 @@ export default function AdminCouponsPage() {
               onClick={() => setShowAddModal(true)}
               variant="primary"
               size="sm"
-              className="gap-1.5 shadow-sm bg-[#DC012B] hover:bg-[#B80023] text-white cursor-pointer"
+              className="gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Create Coupon</span>
@@ -132,70 +132,71 @@ export default function AdminCouponsPage() {
         </div>
 
         {/* Coupons Table */}
-        <div className="bg-white dark:bg-[#1B1C24] rounded-3xl border border-[#E8E2DE] dark:border-[#2E303E] overflow-hidden shadow-sm">
+        <div className="bg-[var(--surface-container-lowest)] rounded-xl border border-[var(--outline-variant)] overflow-hidden">
           {loading ? (
-            <div className="p-12 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-              <Loader2 className="w-5 h-5 animate-spin text-[#DC012B]" />
+            <div className="p-12 text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-2">
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--primary)]" />
               <span>Loading coupons from database...</span>
             </div>
           ) : coupons.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-400">
+            <div className="p-12 text-center text-xs text-[var(--text-muted)]">
               No promotional coupons created yet. Click &quot;Create Coupon&quot; to add one.
             </div>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-[#E8E2DE] dark:border-[#2E303E] bg-[#FAF8F6] dark:bg-[#242531] text-slate-400 font-bold uppercase tracking-wider text-[11px]">
-                  <th className="p-5">Coupon Code</th>
-                  <th className="p-5">Discount Type</th>
-                  <th className="p-5">Benefit</th>
-                  <th className="p-5">Min. Spend</th>
-                  <th className="p-5">Usage</th>
-                  <th className="p-5">Active Status</th>
-                  <th className="p-5 text-right">Delete</th>
+                <tr className="border-b border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--text-muted)] font-semibold uppercase tracking-wider text-[11px]">
+                  <th className="p-4">Coupon Code</th>
+                  <th className="p-4">Discount Type</th>
+                  <th className="p-4">Benefit</th>
+                  <th className="p-4">Min. Spend</th>
+                  <th className="p-4">Usage</th>
+                  <th className="p-4">Active Status</th>
+                  <th className="p-4 text-right">Delete</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--surface-container)]">
                 {coupons.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#FAF8F6] dark:hover:bg-[#242531] transition-colors">
-                    <td className="p-5">
-                      <span className="font-mono font-black text-sm text-[#DC012B] bg-[#FFF0F2] px-2.5 py-1 rounded-lg">
+                  <tr key={c.id} className="hover:bg-[var(--surface-container-low)] transition-colors">
+                    <td className="p-4">
+                      <span className="font-mono font-bold text-sm text-[var(--primary)] bg-[var(--surface-variant)] px-2.5 py-1 rounded-lg">
                         {c.code}
                       </span>
                     </td>
-                    <td className="p-5 font-bold text-slate-600 dark:text-slate-300">
+                    <td className="p-4 font-semibold text-[var(--text-muted)]">
                       {c.type.replace(/_/g, " ")}
                     </td>
-                    <td className="p-5 font-black text-sm text-[#18191F] dark:text-white">
+                    <td className="p-4 font-semibold text-sm text-[var(--text-primary)] tabular-nums">
                       {c.type === "PERCENTAGE"
                         ? `${c.value}% OFF`
                         : c.type === "FREE_SHIPPING"
                         ? "FREE DELIVERY"
                         : formatPrice(c.value) + " OFF"}
                     </td>
-                    <td className="p-5 font-bold text-slate-700 dark:text-slate-300">
+                    <td className="p-4 font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                       {formatPrice(c.minSpend)}
                     </td>
-                    <td className="p-5 text-slate-500 font-mono text-[11px]">
+                    <td className="p-4 text-[var(--text-muted)] font-mono text-[11px] tabular-nums">
                       {c.usageCount} / {c.usageLimit}
                     </td>
-                    <td className="p-5">
+                    <td className="p-4">
                       <button
                         onClick={() => handleToggle(c.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                           c.active
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                            : "bg-slate-100 text-slate-500 dark:bg-slate-800"
+                            ? "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]"
+                            : "bg-[var(--surface-container)] text-[var(--text-muted)]"
                         }`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full ${c.active ? "bg-emerald-500" : "bg-slate-400"}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full ${c.active ? "bg-[var(--secondary)]" : "bg-[var(--outline)]"}`} />
                         <span>{c.active ? "Active" : "Disabled"}</span>
                       </button>
                     </td>
-                    <td className="p-5 text-right">
+                    <td className="p-4 text-right">
                       <button
                         onClick={() => handleDelete(c.id, c.code)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
+                        className="p-1.5 text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
                         title="Delete coupon"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -205,6 +206,7 @@ export default function AdminCouponsPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
 
@@ -213,14 +215,14 @@ export default function AdminCouponsPage() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setShowAddModal(false)} />
 
-            <div className="relative w-full max-w-md bg-white dark:bg-[#1B1C24] rounded-4xl p-6 sm:p-8 shadow-2xl space-y-6 z-10">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h3 className="font-heading font-black text-lg text-[#18191F] dark:text-white">
+            <div className="relative w-full max-w-md bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6 z-10">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--surface-container)]">
+                <h3 className="font-headline font-semibold text-lg text-[var(--text-primary)]">
                   Create Promotional Coupon
                 </h3>
                 <button
                   onClick={() => setShowAddModal(false)}
-                  className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -228,23 +230,23 @@ export default function AdminCouponsPage() {
 
               <form onSubmit={handleCreateCoupon} className="space-y-4 text-xs">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 dark:text-slate-300">Coupon Code</label>
+                  <label className="font-semibold text-[var(--text-primary)]">Coupon Code</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. SUMMER15"
                     value={newCode}
                     onChange={(e) => setNewCode(e.target.value)}
-                    className="w-full h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold uppercase focus:outline-none focus:border-[#DC012B]"
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-mono font-bold uppercase focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700 dark:text-slate-300">Discount Type</label>
+                  <label className="font-semibold text-[var(--text-primary)]">Discount Type</label>
                   <select
                     value={newType}
                     onChange={(e) => setNewType(e.target.value as any)}
-                    className="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold focus:outline-none focus:border-[#DC012B]"
+                    className="w-full h-11 px-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold focus:outline-none focus:border-[var(--primary)]"
                   >
                     <option value="PERCENTAGE">Percentage (% Off)</option>
                     <option value="FIXED_AMOUNT">Fixed Amount (৳ Off)</option>
@@ -254,7 +256,7 @@ export default function AdminCouponsPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-700 dark:text-slate-300">
+                    <label className="font-semibold text-[var(--text-primary)]">
                       Value ({newType === "PERCENTAGE" ? "%" : "৳"})
                     </label>
                     <input
@@ -263,19 +265,19 @@ export default function AdminCouponsPage() {
                       min={1}
                       value={newValue}
                       onChange={(e) => setNewValue(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold focus:outline-none focus:border-[#DC012B]"
+                      className="w-full h-11 px-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold focus:outline-none focus:border-[var(--primary)]"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-700 dark:text-slate-300">Min. Order Spend (৳)</label>
+                    <label className="font-semibold text-[var(--text-primary)]">Min. Order Spend (৳)</label>
                     <input
                       type="number"
                       required
                       min={0}
                       value={newMinSpend}
                       onChange={(e) => setNewMinSpend(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold focus:outline-none focus:border-[#DC012B]"
+                      className="w-full h-11 px-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold focus:outline-none focus:border-[var(--primary)]"
                     />
                   </div>
                 </div>
@@ -295,7 +297,7 @@ export default function AdminCouponsPage() {
                     disabled={isSubmitting}
                     variant="primary"
                     size="sm"
-                    className="bg-[#DC012B] hover:bg-[#B80023] text-white cursor-pointer"
+                    className="cursor-pointer"
                   >
                     {isSubmitting ? "Creating..." : "Save Coupon"}
                   </Button>

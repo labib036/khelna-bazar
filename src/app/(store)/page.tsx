@@ -1,269 +1,208 @@
 import Link from "next/link";
 import { getProducts } from "@/server/services/product-service";
+import { getPublicStoreSettings } from "@/server/services/settings-service";
 import { StitchHero } from "@/components/store/stitch-hero";
 import { StitchGiftWizard } from "@/components/store/stitch-gift-wizard";
 import { HomeProductsSection } from "@/components/store/home-products-section";
 import {
-  Flame,
-  ArrowRight,
-  ChevronRight,
   ShieldCheck,
   Truck,
-  RotateCcw,
-  Sparkles,
-  HeartHandshake,
+  Wallet,
+  Baby,
+  Puzzle,
+  Car,
+  Bot,
+  ChevronRight,
 } from "lucide-react";
 
 export const revalidate = 300; // ISR cache 5 minutes
 
+const AGE_STAGE_CARDS = [
+  {
+    age: "1-2",
+    tag: "Large parts",
+    title: "Ages 1–2 Years",
+    desc: "Soft plushies, stacking rings, and sensory rattles.",
+    icon: Baby,
+    iconBg: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]",
+    tagColor: "text-[var(--secondary)]",
+  },
+  {
+    age: "3-5",
+    tag: "Most popular",
+    title: "Ages 3–5 Years",
+    desc: "Montessori wooden blocks, pretend play, and DUPLO.",
+    icon: Puzzle,
+    iconBg: "bg-[var(--surface-variant)] text-[var(--primary)]",
+    tagColor: "text-[var(--primary)]",
+  },
+  {
+    age: "6-8",
+    tag: "Active play",
+    title: "Ages 6–8 Years",
+    desc: "Hot Wheels stunt tracks, LEGO Classic, and board games.",
+    icon: Car,
+    iconBg: "bg-[var(--accent)] text-[var(--on-accent)]",
+    tagColor: "text-[var(--tertiary)]",
+  },
+  {
+    age: "9-12",
+    tag: "Skill builder",
+    title: "Ages 9–12 Years",
+    desc: "Solar STEM robotics, logic puzzles, and model kits.",
+    icon: Bot,
+    iconBg: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]",
+    tagColor: "text-[var(--secondary)]",
+  },
+];
+
 export default async function HomePage() {
-  const [featuredData, dealsData] = await Promise.all([
-    getProducts({ limit: 8, sort: "bestselling" }),
+  const [featuredData, dealsData, settings] = await Promise.all([
+    getProducts({ limit: 12, sort: "bestselling" }),
     getProducts({ isDeal: true, limit: 4 }),
+    getPublicStoreSettings(),
   ]);
 
   const featuredProducts = featuredData.products;
   const dealProducts = dealsData.products;
 
-  const ageCategories = [
-    { label: "0 – 12 Months", sub: "Sensory & Soft", query: "0-12m", emoji: "🍼" },
-    { label: "1 – 2 Years", sub: "Toddler Active", query: "1-2y", emoji: "🧸" },
-    { label: "3 – 4 Years", sub: "Creative & Play", query: "3-4y", emoji: "🎨" },
-    { label: "5 – 7 Years", sub: "STEM & Discovery", query: "5-7y", emoji: "🚀" },
-    { label: "8 – 11 Years", sub: "Brain & Puzzles", query: "8-11y", emoji: "🧩" },
-    { label: "12+ Years", sub: "Robotics & Tech", query: "12+", emoji: "🔬" },
-  ];
-
-  // Matched to seeded category taxonomy
-  const curatedCategoryBento = [
-    { name: "STEM & Robotics", slug: "stem-robotics", icon: "🔬", desc: "Build & Code", bg: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20" },
-    { name: "Baby & Toddler Montessori", slug: "baby-toddler", icon: "🪵", desc: "Early Learning", bg: "bg-amber-500/10 text-amber-800 dark:text-amber-200 border-amber-500/20" },
-    { name: "Action Figures & Dolls", slug: "action-figures-dolls", icon: "🧸", desc: "Pretend Play", bg: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20" },
-    { name: "RC & Diecast Vehicles", slug: "rc-vehicles", icon: "🏎️", desc: "Speed & Scale", bg: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/20" },
-    { name: "Arts, Crafts & DIY", slug: "arts-crafts", icon: "🎨", desc: "Paints & Clay", bg: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20" },
-    { name: "Board Games & Puzzles", slug: "board-games-puzzles", icon: "🧩", desc: "Family Brain Play", bg: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20" },
-    { name: "Building Blocks & Lego", slug: "building-blocks", icon: "🧱", desc: "Architectural Sets", bg: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20" },
-    { name: "Outdoor & Sports Toys", slug: "outdoor-sports", icon: "⚽", desc: "Active Play", bg: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/20" },
-  ];
-
   return (
-    <div className="space-y-12 sm:space-y-16 pb-16 bg-[var(--bg-primary)]">
-      {/* 1. STITCH SENSORY HERO SHOWCASE (Backed by database products) */}
-      <StitchHero initialProducts={featuredProducts} />
+    <div className="bg-[var(--surface)] pb-12">
+      {/* 1. Editorial Split Hero Showcase (CMS-Backed) */}
+      <StitchHero settings={settings} />
 
-      {/* 2. SHOP BY AGE GROUP (6 Approved Age Bands) */}
-      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-6">
+      {/* 2. Shop by Age & Stage (4 Editorial Cards) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--secondary)] uppercase tracking-wider mb-1">
-              <span>🧸 Child Milestone Matching</span>
-            </div>
-            <h2 className="font-heading text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
-              Shop by Child&apos;s Age Group
+            <h2 className="font-headline text-2xl sm:text-[34px] sm:leading-[40px] font-bold text-[var(--text-primary)] tracking-tight">
+              Shop by age &amp; stage
             </h2>
+            <p className="text-sm text-[var(--text-muted)] mt-1">
+              Matched to motor skills, curiosity, and choke-safe sizing
+            </p>
           </div>
           <Link
             href="/c/all"
-            className="text-xs sm:text-sm font-bold text-[var(--primary)] hover:underline flex items-center gap-1"
+            className="text-sm font-semibold text-[var(--primary)] hover:underline inline-flex items-center gap-1"
           >
-            <span>All Brackets</span>
+            <span>View full catalog</span>
             <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {ageCategories.map((item) => (
-            <Link
-              key={item.query}
-              href={`/c/all?age=${item.query}`}
-              className="group p-4 sm:p-5 rounded-3xl bg-[var(--surface)] border border-[var(--border)] transition-all duration-200 card-sensory-lift flex flex-col items-center text-center cursor-pointer hover:border-[var(--primary)]/40 shadow-xs"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border)] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform duration-300 shadow-2xs">
-                {item.emoji}
-              </div>
-              <h3 className="font-heading font-black text-xs sm:text-sm text-[var(--text-primary)] mt-3">
-                {item.label}
-              </h3>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 line-clamp-1 font-medium">{item.sub}</p>
-            </Link>
-          ))}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
+          {AGE_STAGE_CARDS.map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.age}
+                href={`/c/all?age=${card.age}`}
+                className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-4 sm:p-6 flex flex-col justify-between gap-4 transition-colors duration-[120ms] hover:border-[var(--primary)] hover:bg-[var(--surface-container-low)] h-full"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full ${card.iconBg}`}
+                  >
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </span>
+                  <span className={`text-xs font-semibold ${card.tagColor}`}>
+                    {card.tag}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-headline font-semibold text-base sm:text-xl text-[var(--text-primary)]">
+                    {card.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 leading-snug">
+                    {card.desc}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* 3. DEALS & SPECIAL OFFERS (Rendered without fake countdowns or unverified claims) */}
-      {dealProducts.length > 0 && (
-        <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-6 sm:p-8 rounded-4xl bg-gradient-to-r from-rose-500/10 via-[var(--surface-container-low)] to-[var(--surface-sun)] border border-[var(--primary)]/20 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-3 rounded-2xl bg-[var(--primary)] text-[var(--on-primary)] shadow-xs">
-                  <Flame className="w-6 h-6 fill-current animate-pulse" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-heading text-xl sm:text-2xl font-black text-[var(--text-primary)]">
-                      Featured Deals &amp; Offers
-                    </h2>
-                  </div>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Selected toys on special offer. Doorstep inspection allowed before payment.
-                  </p>
-                </div>
-              </div>
+      {/* 3. Trending Toys Grid with Interactive Age Filter Pills */}
+      <section id="parent-picks" className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+        <HomeProductsSection
+          initialProducts={featuredProducts}
+          filterType="featured"
+          limit={6}
+          showAgeTabs
+          heading="Trending toys in Dhaka"
+          subheading="Kid favorites with clear age & material safety labels for parents"
+        />
+      </section>
 
+      {/* 4. Deals Strip (Shown automatically when active deal products exist) */}
+      {dealProducts.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+          <div className="rounded-2xl bg-[var(--surface-container-low)] border border-[var(--outline-variant)] p-5 sm:p-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="inline-block rounded-full bg-[var(--accent)] text-[var(--on-accent)] px-3 py-1 text-xs font-semibold mb-2">
+                  Special Offers
+                </span>
+                <h2 className="font-headline text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+                  Featured deals &amp; bundles
+                </h2>
+              </div>
               <Link
                 href="/deals"
-                className="text-xs sm:text-sm font-bold text-[var(--primary)] hover:underline flex items-center gap-1 self-start sm:self-auto"
+                className="text-sm font-semibold text-[var(--primary)] hover:underline inline-flex items-center gap-1"
               >
-                <span>View All Offers</span>
+                <span>View all deals</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
-
-            {/* Deal Products Grid */}
             <HomeProductsSection initialProducts={dealProducts} filterType="deals" limit={4} />
           </div>
         </section>
       )}
 
-      {/* 4. CURATED CATEGORY GRID (8 BENTO TILES WITH EXACT SEEDED SLUGS) */}
-      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--secondary)] uppercase tracking-wider mb-1">
-              <span>Explore Wonder Collections</span>
-            </div>
-            <h2 className="font-heading text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
-              Curated Toy Categories
-            </h2>
-          </div>
-          <Link
-            href="/c/all"
-            className="text-xs sm:text-sm font-bold text-[var(--primary)] hover:underline flex items-center gap-1"
-          >
-            <span>View All Categories</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          {curatedCategoryBento.map((item) => (
-            <Link
-              key={item.slug + item.name}
-              href={`/c/${item.slug}`}
-              className={`p-4 sm:p-5 rounded-3xl border transition-all duration-200 card-sensory-lift flex flex-col justify-between cursor-pointer ${item.bg}`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-3xl">{item.icon}</span>
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/60 dark:bg-black/30">
-                  {item.desc}
-                </span>
-              </div>
-              <div className="mt-4">
-                <h3 className="font-heading font-black text-sm sm:text-base tracking-tight leading-snug">
-                  {item.name}
-                </h3>
-                <span className="text-[11px] font-bold opacity-80 inline-flex items-center gap-1 mt-1">
-                  Explore <ArrowRight className="w-3 h-3" />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. INTERACTIVE GIFT FINDER BANNER (6-AGE BAND WIZARD) */}
+      {/* 5. Quick Gift Finder Wizard */}
       <StitchGiftWizard />
 
-      {/* 6. TABBED HOT LISTS (BEST SELLERS) */}
-      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--secondary)] uppercase tracking-wider mb-1">
-              <span>⭐ Popular Choices</span>
-            </div>
-            <h2 className="font-heading text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
-              Trending Toys
-            </h2>
-          </div>
-          <Link
-            href="/c/all?sort=bestselling"
-            className="text-xs sm:text-sm font-bold text-[var(--primary)] hover:underline flex items-center gap-1"
-          >
-            <span>Browse Full Catalog</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <HomeProductsSection initialProducts={featuredProducts} filterType="featured" limit={8} />
-      </section>
-
-      {/* 7. STORE COMMITMENT & QUALITY STANDARDS (Confirmed Owner Trust Pillars) */}
-      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="p-6 sm:p-10 rounded-4xl bg-[var(--surface)] border border-[var(--border)] shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border)]">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--primary)] uppercase tracking-wider mb-1">
-                <ShieldCheck className="w-4 h-4" /> আমাদের প্রতিশ্রুতি / Store Commitment
-              </div>
-              <h2 className="font-heading text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
-                Our 4-Point Promise to Every Family
-              </h2>
-            </div>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-md">
-              প্রতিটি খেলনা যাচাইকৃত ও আনন্দদায়ক। ডেলিভারির সময় দেখে নিয়ে গ্রহণ করার নিশ্চয়তা।
+      {/* 6. Parent Safety & Bangladesh Delivery Promise */}
+      <section id="safety-promise" className="max-w-7xl mx-auto px-4 sm:px-6 pb-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          <article className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-6 flex flex-col gap-2 shadow-xs h-full">
+            <header className="flex items-center gap-2.5">
+              <ShieldCheck className="w-5 h-5 text-[var(--secondary)] shrink-0" aria-hidden="true" />
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                Lead-free &amp; age-safe
+              </h3>
+            </header>
+            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+              Every toy is screened for smooth edges, non-toxic finishes, and clear choking-hazard age labels. Check your toy at delivery before accepting.
             </p>
-          </div>
+          </article>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-3xl bg-[var(--surface-container-low)] border border-[var(--border)] space-y-2">
-              <div className="w-10 h-10 rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)] flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <h4 className="font-heading font-black text-sm text-[var(--text-primary)]">
-                Inspect Before You Accept
-              </h4>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                ডেলিভারি ম্যানের সামনেই খেলনাটি পরীক্ষা করুন। Check your toy at delivery before accepting.
-              </p>
-            </div>
+          <article className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-6 flex flex-col gap-2 shadow-xs h-full">
+            <header className="flex items-center gap-2.5">
+              <Truck className="w-5 h-5 text-[var(--primary)] shrink-0" aria-hidden="true" />
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                Dhaka same-day dispatch
+              </h3>
+            </header>
+            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+              Order before 2 PM for same-day delivery in Dhaka Metro, and reliable 48–72 hour delivery across all 64 districts of Bangladesh.
+            </p>
+          </article>
 
-            <div className="p-5 rounded-3xl bg-[var(--surface-container-low)] border border-[var(--border)] space-y-2">
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                <RotateCcw className="w-5 h-5" />
-              </div>
-              <h4 className="font-heading font-black text-sm text-[var(--text-primary)]">
-                Defective? We Refund
-              </h4>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                ডেলিভারির সময় ত্রুটি ধরা পড়লে ফেরত ও রিফান্ড। Refund for defective products reported at delivery.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-[var(--surface-container-low)] border border-[var(--border)] space-y-2">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <Truck className="w-5 h-5" />
-              </div>
-              <h4 className="font-heading font-black text-sm text-[var(--text-primary)]">
-                Cash on Delivery
-              </h4>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                পণ্য হাতে পেয়ে টাকা দিন। Pay in cash when you receive your order.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-[var(--surface-container-low)] border border-[var(--border)] space-y-2">
-              <div className="w-10 h-10 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <h4 className="font-heading font-black text-sm text-[var(--text-primary)]">
-                Order Support
-              </h4>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                কল বা হোয়াটসঅ্যাপ: <strong>01712-039707</strong>. Real customer assistance anytime.
-              </p>
-            </div>
-          </div>
+          <article className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-6 flex flex-col gap-2 shadow-xs h-full">
+            <header className="flex items-center gap-2.5">
+              <Wallet className="w-5 h-5 text-[var(--tertiary)] shrink-0" aria-hidden="true" />
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                bKash, Nagad &amp; COD
+              </h3>
+            </header>
+            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+              Pay conveniently at your doorstep with Cash on Delivery or instant mobile checkout via bKash and Nagad. Defectives reported at delivery are refunded.
+            </p>
+          </article>
         </div>
       </section>
     </div>

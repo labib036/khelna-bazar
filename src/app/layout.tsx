@@ -1,12 +1,41 @@
 import type { Metadata } from "next";
+import { Rubik, Outfit, Geist_Mono, Hind_Siliguri } from "next/font/google";
 import { siteConfig } from "@/config/site";
 import "@/styles/globals.css";
 import { Providers } from "@/components/providers";
 import { Toaster } from "sonner";
 
+const rubik = Rubik({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-rubik",
+  display: "swap",
+});
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-outfit",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-hind-siliguri",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
-    default: `${siteConfig.name} - Online Toy Store Bangladesh | Cash on Delivery`,
+    default: `${siteConfig.name} — Safe, Joyful Toys for Kids & Parents in Bangladesh`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
@@ -44,7 +73,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`scroll-smooth ${rubik.variable} ${outfit.variable} ${geistMono.variable} ${hindSiliguri.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -74,7 +107,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased selection:bg-[var(--primary)] selection:text-white transition-colors duration-150">
+      <body className="min-h-dvh bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--primary)] selection:text-[var(--on-primary)] transition-colors duration-150">
         <Providers>
           {children}
           <Toaster position="top-center" richColors closeButton />

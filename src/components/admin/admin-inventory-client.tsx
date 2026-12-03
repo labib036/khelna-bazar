@@ -149,7 +149,7 @@ export function AdminInventoryClient({ initialItems }: AdminInventoryClientProps
                         type="button"
                         disabled={isPending}
                         onClick={() => handleAdjust(item.variantId, item.sku, 10)}
-                        className="px-2.5 h-8 rounded-lg bg-[var(--primary)] text-white font-bold text-[11px] hover:bg-[var(--primary-hover)] inline-flex items-center justify-center cursor-pointer transition-colors shadow-xs disabled:opacity-50"
+                        className="px-2.5 h-8 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] font-bold text-[11px] hover:bg-[var(--primary-hover)] inline-flex items-center justify-center cursor-pointer transition-colors shadow-xs disabled:opacity-50"
                         title="Restock +10"
                       >
                         +10 Restock

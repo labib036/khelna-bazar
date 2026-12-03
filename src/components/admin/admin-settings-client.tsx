@@ -134,7 +134,7 @@ export function AdminSettingsClient({ initialSettings }: AdminSettingsClientProp
           <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
             {isBn
               ? "ডেলিভারি চার্জ, ক্যাশ অন ডেলিভারি এবং পেমেন্ট সেটিংস কনফিগারেশন।"
-              : "PostgreSQL-persisted delivery charges, cash on delivery rules, and payment settings."}
+              : "Turso-persisted delivery charges, cash on delivery rules, and payment settings."}
           </p>
         </div>
 

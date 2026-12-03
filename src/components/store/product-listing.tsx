@@ -2,22 +2,20 @@
 
 import { useState, useMemo, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import Link from "next/link";
 import type { ToyProduct } from "@/types/store";
 import { ProductCard } from "@/components/store/product-card";
+import { STITCH_AGE_BRACKETS, matchesAgeBracket } from "@/lib/age-filters";
 import { useMounted } from "@/lib/use-mounted";
 import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NoResultsIllustration } from "@/components/ui/illustrations";
-import Link from "next/link";
 import {
-  Filter,
   SlidersHorizontal,
   X,
-  Check,
-  LayoutGrid,
-  Grid3X3,
+  ShieldCheck,
   ChevronRight,
 } from "lucide-react";
 
@@ -28,20 +26,10 @@ interface ProductListingProps {
   categorySlug?: string;
 }
 
-const AGE_FILTERS = [
-  { label: "0 – 12 Months", labelBn: "০ – ১২ মাস", value: "0-12m" },
-  { label: "1 – 2 Years", labelBn: "১ – ২ বছর", value: "1-2y" },
-  { label: "3 – 4 Years", labelBn: "৩ – ৪ বছর", value: "3-4y" },
-  { label: "5 – 7 Years", labelBn: "৫ – ৭ বছর", value: "5-7y" },
-  { label: "8 – 11 Years", labelBn: "৮ – ১১ বছর", value: "8-11y" },
-  { label: "12+ Years", labelBn: "১২+ বছর", value: "12+" },
-];
-
 const PRICE_PRESETS = [
-  { label: "All Prices", labelBn: "সকল মূল্য", min: undefined, max: undefined },
-  { label: "Under ৳1,000", labelBn: "১,০০০ টাকার নিচে", min: 0, max: 1000 },
-  { label: "৳1,000 – ৳2,000", labelBn: "১,০০০ – ২,০০০ টাকা", min: 1000, max: 2000 },
-  { label: "৳2,000 – ৳3,500", labelBn: "২,০০০ – ৩,৫০০ টাকা", min: 2000, max: 3500 },
+  { label: "All prices", labelBn: "সকল মূল্য", min: undefined, max: undefined },
+  { label: "Under ৳1,500", labelBn: "১,৫০০ টাকার নিচে", min: 0, max: 1500 },
+  { label: "৳1,500 – ৳3,500", labelBn: "১,৫০০ – ৩,৫০০ টাকা", min: 1500, max: 3500 },
   { label: "Above ৳3,500", labelBn: "৩,৫০০ টাকার উপরে", min: 3500, max: undefined },
 ];
 
@@ -54,32 +42,29 @@ function ProductListingContent({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const mounted = useMounted();
-  const { t, locale } = useLanguage();
+  const { locale } = useLanguage();
   const isBn = locale === "bn";
 
-  // Initialize filters from URL params
   const [selectedAge, setSelectedAge] = useState<string | null>(searchParams.get("age"));
   const [selectedPricePreset, setSelectedPricePreset] = useState<number>(() => {
-    const minP = searchParams.get("minPrice");
-    const maxP = searchParams.get("maxPrice");
-    if (minP === "3500") return 4;
-    if (minP === "2000" && maxP === "3500") return 3;
-    if (minP === "1000" && maxP === "2000") return 2;
-    if (maxP === "1000") return 1;
+    const minP = Number(searchParams.get("minPrice") || "");
+    const maxP = Number(searchParams.get("maxPrice") || "");
+    if (!Number.isNaN(minP) && minP >= 3500) return 3;
+    if (!Number.isNaN(minP) && minP >= 1500 && !Number.isNaN(maxP) && maxP <= 3500) return 2;
+    if (!Number.isNaN(maxP) && maxP > 0 && maxP <= 1500) return 1;
     return 0;
   });
   const [selectedBrand, setSelectedBrand] = useState<string | null>(searchParams.get("brand"));
+  const [nonToxicOnly, setNonToxicOnly] = useState<boolean>(true);
+  const [noSmallParts, setNoSmallParts] = useState<boolean>(searchParams.get("safe") === "1");
+  const [screenFreeOnly, setScreenFreeOnly] = useState<boolean>(searchParams.get("screenFree") === "1");
   const [inStockOnly, setInStockOnly] = useState<boolean>(searchParams.get("inStock") === "1");
   const [sortBy, setSortBy] = useState<string>(searchParams.get("sort") || "bestselling");
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-  const [isDenseGrid, setIsDenseGrid] = useState(false);
 
-  // Determine base products from SSR props
-  const baseProducts = useMemo(() => {
-    return initialProducts;
-  }, [initialProducts]);
+  const baseProducts = useMemo(() => initialProducts, [initialProducts]);
 
-  // Sync state changes to URL search params
+  // Keep URL query params synced with active filters
   useEffect(() => {
     if (!mounted) return;
     const params = new URLSearchParams();
@@ -90,6 +75,8 @@ function ProductListingContent({
     if (preset.max !== undefined) params.set("maxPrice", preset.max.toString());
 
     if (selectedBrand) params.set("brand", selectedBrand);
+    if (noSmallParts) params.set("safe", "1");
+    if (screenFreeOnly) params.set("screenFree", "1");
     if (inStockOnly) params.set("inStock", "1");
     if (sortBy !== "bestselling") params.set("sort", sortBy);
 
@@ -99,9 +86,20 @@ function ProductListingContent({
     const queryString = params.toString();
     const newUrl = queryString ? `${pathname}?${queryString}` : pathname;
     router.replace(newUrl, { scroll: false });
-  }, [selectedAge, selectedPricePreset, selectedBrand, inStockOnly, sortBy, pathname, router, mounted, searchParams]);
+  }, [
+    selectedAge,
+    selectedPricePreset,
+    selectedBrand,
+    noSmallParts,
+    screenFreeOnly,
+    inStockOnly,
+    sortBy,
+    pathname,
+    router,
+    mounted,
+    searchParams,
+  ]);
 
-  // Extract unique brands
   const availableBrands = useMemo(() => {
     const brandsSet = new Set<string>();
     baseProducts.forEach((p) => {
@@ -110,31 +108,20 @@ function ProductListingContent({
     return Array.from(brandsSet);
   }, [baseProducts]);
 
-  // Client-side filtering & sorting
   const filteredProducts = useMemo(() => {
     return baseProducts
       .filter((p) => {
-        // Age filter
-        if (selectedAge) {
-          const minAge = p.minAgeMonths ?? 36;
-          const maxAge = p.maxAgeMonths ?? 144;
-          if (selectedAge === "0-12m" && minAge > 12) return false;
-          if (selectedAge === "1-2y" && (minAge > 24 || maxAge < 12)) return false;
-          if (selectedAge === "3-4y" && (minAge > 48 || maxAge < 36)) return false;
-          if (selectedAge === "5-7y" && (minAge > 84 || maxAge < 60)) return false;
-          if (selectedAge === "8-11y" && (minAge > 132 || maxAge < 96)) return false;
-          if (selectedAge === "12+" && minAge < 144) return false;
+        if (!matchesAgeBracket(p.minAgeMonths, p.maxAgeMonths, selectedAge)) {
+          return false;
         }
 
-        // Price preset filter
         const preset = PRICE_PRESETS[selectedPricePreset];
         if (preset.min !== undefined && p.basePrice < preset.min) return false;
         if (preset.max !== undefined && p.basePrice > preset.max) return false;
 
-        // Brand filter
         if (selectedBrand && p.brand !== selectedBrand) return false;
-
-        // In stock
+        if (noSmallParts && p.chokingHazard) return false;
+        if (screenFreeOnly && p.batteryInfo && /screen|tablet|lcd/i.test(p.batteryInfo)) return false;
         if (inStockOnly && p.stock <= 0) return false;
 
         return true;
@@ -145,273 +132,354 @@ function ProductListingContent({
         if (sortBy === "rating") return b.ratingAvg - a.ratingAvg;
         return (b.soldCount || 0) - (a.soldCount || 0);
       });
-  }, [baseProducts, selectedAge, selectedPricePreset, selectedBrand, inStockOnly, sortBy]);
+  }, [
+    baseProducts,
+    selectedAge,
+    selectedPricePreset,
+    selectedBrand,
+    noSmallParts,
+    screenFreeOnly,
+    inStockOnly,
+    sortBy,
+  ]);
 
   const clearAllFilters = () => {
     setSelectedAge(null);
     setSelectedPricePreset(0);
     setSelectedBrand(null);
+    setNonToxicOnly(true);
+    setNoSmallParts(false);
+    setScreenFreeOnly(false);
     setInStockOnly(false);
     setSortBy("bestselling");
     router.replace(pathname, { scroll: false });
   };
 
-  const hasActiveFilters =
-    Boolean(selectedAge) || selectedPricePreset !== 0 || Boolean(selectedBrand) || inStockOnly || sortBy !== "bestselling";
+  const hasCustomFilters =
+    Boolean(selectedAge) ||
+    selectedPricePreset !== 0 ||
+    Boolean(selectedBrand) ||
+    noSmallParts ||
+    screenFreeOnly ||
+    inStockOnly ||
+    sortBy !== "bestselling";
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 kb-animate">
       {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] mb-4">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] mb-3">
         <Link href="/" className="hover:text-[var(--primary)] transition-colors">
           {isBn ? "হোম" : "Home"}
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
         <Link href="/c/all" className="hover:text-[var(--primary)] transition-colors">
-          {isBn ? "খেলনা" : "Toys"}
+          {isBn ? "খেলনা ক্যাটালগ" : "Catalog"}
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <span className="font-bold text-[var(--text-primary)] truncate max-w-xs">{title}</span>
+        <span className="font-semibold text-[var(--text-primary)] truncate max-w-xs">{title}</span>
       </nav>
 
-      {/* Top Header & Result Counts */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
+      {/* Top Header */}
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
+          <h1 className="font-headline text-2xl sm:text-[34px] sm:leading-[40px] font-bold text-[var(--text-primary)] tracking-tight">
             {title}
           </h1>
-          {description && (
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 max-w-2xl">{description}</p>
-          )}
-          <span className="text-xs font-semibold text-[var(--text-muted)] mt-2 block">
-            {isBn
-              ? `${filteredProducts.length}টি খেলনা দেখানো হচ্ছে`
-              : `Showing ${filteredProducts.length} toy${filteredProducts.length === 1 ? "" : "s"}`}
-          </span>
+          <p className="text-sm text-[var(--text-muted)] mt-1 max-w-2xl">
+            {description ||
+              (isBn
+                ? "আপনার সন্তানের বয়স, শেখার আগ্রহ বা বাজেট অনুযায়ী নিরাপদ খেলনা বাছাই করুন"
+                : "Filter by your child's age, learning goal, or budget in BDT")}
+          </p>
         </div>
-
-        {/* Sort Dropdown, Density Toggle & Mobile Filter Button */}
         <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold text-[var(--text-muted)] tabular-nums">
+            {isBn
+              ? `${filteredProducts.length}টি যাচাইকৃত খেলনা`
+              : `Showing ${filteredProducts.length} verified toy${filteredProducts.length === 1 ? "" : "s"}`}
+          </span>
           <button
             type="button"
             onClick={() => setIsMobileFilterOpen(true)}
-            className="lg:hidden flex items-center gap-2 px-4 py-2 rounded-2xl bg-[var(--surface-elevated)] border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] shadow-xs cursor-pointer"
+            className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
           >
-            <Filter className="w-4 h-4 text-primary" />
-            <span>
-              {isBn
-                ? `ফিল্টার (${hasActiveFilters ? "সক্রিয়" : "০"})`
-                : `Filters (${hasActiveFilters ? "Active" : "0"})`}
-            </span>
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--primary)]" />
+            <span>{isBn ? "ফিল্টার" : "Filters"}</span>
           </button>
-
-          {/* Grid Density Toggle (Desktop) */}
-          <div className="hidden sm:flex items-center border border-[var(--border)] rounded-xl p-0.5 bg-[var(--surface)]">
-            <button
-              type="button"
-              onClick={() => setIsDenseGrid(false)}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                !isDenseGrid ? "bg-[var(--surface-elevated)] text-primary shadow-xs" : "text-[var(--text-muted)]"
-              }`}
-              aria-label="Spacious 3-column grid"
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsDenseGrid(true)}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                isDenseGrid ? "bg-[var(--surface-elevated)] text-primary shadow-xs" : "text-[var(--text-muted)]"
-              }`}
-              aria-label="Dense 4-column grid"
-            >
-              <Grid3X3 className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[var(--text-muted)] hidden sm:inline">
-              {isBn ? "সাজান:" : "Sort:"}
-            </span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="h-10 px-3 rounded-2xl bg-[var(--surface-elevated)] border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] focus:outline-none focus:border-primary"
-            >
-              <option value="bestselling">{isBn ? "সর্বাধিক বিক্রিত" : "Best Selling"}</option>
-              <option value="price-asc">{isBn ? "দাম: কম থেকে বেশি" : "Price: Low to High"}</option>
-              <option value="price-desc">{isBn ? "দাম: বেশি থেকে কম" : "Price: High to Low"}</option>
-              <option value="rating">{isBn ? "গ্রাহক রেটিং" : "Top Customer Rated"}</option>
-            </select>
-          </div>
         </div>
       </div>
 
-      {/* Active Filter Chips */}
-      {hasActiveFilters && (
-        <div className="flex items-center flex-wrap gap-2 py-4">
-          <span className="text-xs text-[var(--text-muted)] font-semibold mr-1">
-            {isBn ? "সক্রিয়:" : "Active:"}
-          </span>
-          {selectedAge && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-500/10 text-primary text-xs font-bold border border-rose-500/20">
-              {isBn ? "বয়স:" : "Age:"} {selectedAge}
-              <button type="button" onClick={() => setSelectedAge(null)} className="cursor-pointer">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </span>
-          )}
-          {selectedPricePreset !== 0 && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-500/20">
-              {isBn ? PRICE_PRESETS[selectedPricePreset].labelBn : PRICE_PRESETS[selectedPricePreset].label}
-              <button type="button" onClick={() => setSelectedPricePreset(0)} className="cursor-pointer">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </span>
-          )}
-          {selectedBrand && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 text-xs font-bold border border-purple-500/20">
-              {isBn ? "ব্র্যান্ড:" : "Brand:"} {selectedBrand}
-              <button type="button" onClick={() => setSelectedBrand(null)} className="cursor-pointer">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </span>
-          )}
-          {inStockOnly && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold border border-emerald-500/20">
-              {isBn ? "স্টকে আছে" : "In Stock Only"}
-              <button type="button" onClick={() => setInStockOnly(false)} className="cursor-pointer">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </span>
-          )}
+      {/* Mobile Quick Age Filter Pills + Safety Bar (Matches mobile Stitch screen) */}
+      <div className="lg:hidden flex flex-col gap-3 mb-5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={clearAllFilters}
-            className="text-xs text-[var(--danger)] hover:underline font-bold ml-2 cursor-pointer"
+            onClick={() => setSelectedAge(null)}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              !selectedAge
+                ? "bg-[var(--primary)] text-[var(--on-primary)]"
+                : "bg-[var(--surface-container-lowest)] text-[var(--text-primary)] border border-[var(--outline-variant)]"
+            }`}
           >
-            {isBn ? "সব মুছুন" : "Clear All"}
+            {isBn ? "সব বয়স" : "All ages"}
           </button>
+          {STITCH_AGE_BRACKETS.map((age) => (
+            <button
+              key={age.value}
+              type="button"
+              onClick={() => setSelectedAge(selectedAge === age.value ? null : age.value)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                selectedAge === age.value
+                  ? "bg-[var(--primary)] text-[var(--on-primary)]"
+                  : "bg-[var(--surface-container-lowest)] text-[var(--text-primary)] border border-[var(--outline-variant)]"
+              }`}
+            >
+              {isBn ? age.labelBn : age.label}
+            </button>
+          ))}
         </div>
-      )}
 
-      {/* Main Grid & Sticky Filter Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 pt-6">
-        {/* Left Filter Sidebar (Desktop) */}
-        <aside className="hidden lg:block space-y-6 self-start sticky top-24 bg-[var(--surface-container-low)] p-6 rounded-3xl border border-[var(--border)] shadow-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-            <span className="font-heading font-black text-sm text-[var(--text-primary)] flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-primary" /> {isBn ? "ফিল্টার" : "Filters"}
-            </span>
-            {hasActiveFilters && (
+        <div className="flex items-center justify-between bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] rounded-xl px-3.5 py-2.5">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--secondary)]">
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            <span>{isBn ? "নন-টক্সিক যাচাইকৃত" : "Non-toxic verified"}</span>
+          </span>
+          <span className="text-xs font-semibold text-[var(--text-muted)] tabular-nums">
+            {filteredProducts.length} {isBn ? "টি খেলনা" : "toys"}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* Desktop Left Sidebar */}
+        <aside className="hidden lg:flex lg:col-span-3 rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-5 flex-col gap-5 sticky top-24">
+          {/* Child's Age Chips */}
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                {isBn ? "শিশুর বয়স" : "Child's Age"}
+              </h2>
+              {hasCustomFilters && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+                >
+                  {isBn ? "রিসেট" : "Reset"}
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={clearAllFilters}
-                className="text-xs text-[var(--danger)] hover:underline font-bold cursor-pointer"
+                aria-pressed={!selectedAge}
+                onClick={() => setSelectedAge(null)}
+                className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  !selectedAge
+                    ? "bg-[var(--primary)] text-[var(--on-primary)] border border-[var(--primary)]"
+                    : "bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--outline-variant)] hover:border-[var(--primary)]"
+                }`}
               >
-                {isBn ? "রিসেট" : "Reset"}
+                {isBn ? "সব বয়স" : "All ages"}
               </button>
-            )}
-          </div>
-
-          {/* Age Filter */}
-          <div className="space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-              {isBn ? "প্রস্তাবিত বয়স" : "Recommended Age"}
-            </span>
-            <div className="space-y-1">
-              {AGE_FILTERS.map((age) => (
-                <button
-                  key={age.value}
-                  type="button"
-                  onClick={() => setSelectedAge(selectedAge === age.value ? null : age.value)}
-                  className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    selectedAge === age.value
-                      ? "bg-primary text-on-primary font-bold shadow-xs"
-                      : "text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <span>{isBn ? age.labelBn : age.label}</span>
-                  {selectedAge === age.value && <Check className="w-3.5 h-3.5" />}
-                </button>
-              ))}
+              {STITCH_AGE_BRACKETS.map((age) => {
+                const active = selectedAge === age.value;
+                return (
+                  <button
+                    key={age.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedAge(active ? null : age.value)}
+                    className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[var(--primary)] text-[var(--on-primary)] border border-[var(--primary)]"
+                        : "bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--outline-variant)] hover:border-[var(--primary)]"
+                    }`}
+                  >
+                    {isBn ? age.labelBn : age.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Price Range Presets */}
-          <div className="space-y-2 pt-2 border-t border-[var(--border)]">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-              {isBn ? "মূল্য (টাকা ৳)" : "Price (BDT ৳)"}
-            </span>
-            <div className="space-y-1">
+          {/* Parent Safety Checkboxes */}
+          <div className="pt-4 border-t border-[var(--surface-container)]">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2.5">
+              {isBn ? "অভিভাবকের নিরাপত্তা" : "Parent Safety"}
+            </h2>
+            <div className="flex flex-col gap-2.5 text-sm text-[var(--text-primary)]">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={nonToxicOnly}
+                  onChange={(e) => setNonToxicOnly(e.target.checked)}
+                  className="rounded text-[var(--secondary)] focus:ring-[var(--secondary)]"
+                />
+                <span>{isBn ? "নন-টক্সিক ও BPA-মুক্ত" : "Non-toxic & BPA-free"}</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={noSmallParts}
+                  onChange={(e) => setNoSmallParts(e.target.checked)}
+                  className="rounded text-[var(--secondary)] focus:ring-[var(--secondary)]"
+                />
+                <span>{isBn ? "ছোট খোলা অংশ নেই" : "No small detachable parts"}</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={screenFreeOnly}
+                  onChange={(e) => setScreenFreeOnly(e.target.checked)}
+                  className="rounded text-[var(--secondary)] focus:ring-[var(--secondary)]"
+                />
+                <span>{isBn ? "স্ক্রিন-ফ্রি খেলা" : "Screen-free play"}</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={inStockOnly}
+                  onChange={(e) => setInStockOnly(e.target.checked)}
+                  className="rounded text-[var(--secondary)] focus:ring-[var(--secondary)]"
+                />
+                <span>{isBn ? "স্টকে আছে" : "In stock & ready"}</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Price Range (BDT) */}
+          <div className="pt-4 border-t border-[var(--surface-container)]">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2.5">
+              {isBn ? "মূল্য সীমা (BDT)" : "Price Range (BDT)"}
+            </h2>
+            <div className="flex flex-col gap-2.5 text-sm text-[var(--text-primary)]">
               {PRICE_PRESETS.map((preset, idx) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => setSelectedPricePreset(idx)}
-                  className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    selectedPricePreset === idx
-                      ? "bg-[var(--secondary-container)] text-[var(--on-secondary-container)] font-bold shadow-xs"
-                      : "text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
+                <label key={preset.label} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="catalog-price"
+                    checked={selectedPricePreset === idx}
+                    onChange={() => setSelectedPricePreset(idx)}
+                    className="text-[var(--primary)] focus:ring-[var(--primary)]"
+                  />
                   <span>{isBn ? preset.labelBn : preset.label}</span>
-                  {selectedPricePreset === idx && <Check className="w-3.5 h-3.5" />}
-                </button>
+                </label>
               ))}
             </div>
           </div>
 
-          {/* Brands Filter */}
+          {/* Brand Filter (when available) */}
           {availableBrands.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-[var(--border)]">
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+            <div className="pt-4 border-t border-[var(--surface-container)]">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-2.5">
                 {isBn ? "ব্র্যান্ড" : "Brand"}
-              </span>
-              <div className="max-h-40 overflow-y-auto space-y-1 pr-1">
+              </h2>
+              <div className="flex flex-wrap gap-1.5">
                 {availableBrands.map((b) => (
                   <button
                     key={b}
                     type="button"
                     onClick={() => setSelectedBrand(selectedBrand === b ? null : b)}
-                    className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                       selectedBrand === b
-                        ? "bg-[var(--accent)] text-white font-bold shadow-xs"
-                        : "text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"
+                        ? "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]"
+                        : "bg-[var(--surface-container-low)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    <span>{b}</span>
-                    {selectedBrand === b && <Check className="w-3.5 h-3.5" />}
+                    {b}
                   </button>
                 ))}
               </div>
             </div>
           )}
-
-          {/* Stock Toggle */}
-          <div className="pt-2 border-t border-[var(--border)]">
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[var(--text-primary)] select-none">
-              <input
-                type="checkbox"
-                checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
-                className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
-              />
-              <span>{isBn ? "কেবলমাত্র স্টকে আছে" : "In Stock Only"}</span>
-            </label>
-          </div>
         </aside>
 
         {/* Product Grid Area */}
-        <div className="lg:col-span-3">
+        <section className="lg:col-span-9 flex flex-col gap-4">
+          {/* Active Filter Chips Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] rounded-xl px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">
+                {isBn ? "সক্রিয়:" : "Active:"}
+              </span>
+              {nonToxicOnly && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] px-3 py-1 text-xs font-semibold">
+                  <span>{isBn ? "নন-টক্সিক ও BPA-মুক্ত" : "Non-toxic & BPA-free"}</span>
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] px-3 py-1 text-xs font-semibold">
+                <span>{isBn ? "ঢাকা একই দিনে ডেলিভারি" : "Dhaka Same-Day"}</span>
+              </span>
+              {selectedAge && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedAge(null)}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-variant)] text-[var(--primary)] px-3 py-1 text-xs font-semibold cursor-pointer"
+                >
+                  <span>Age {selectedAge}</span>
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {selectedPricePreset !== 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPricePreset(0)}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] text-[var(--on-accent)] px-3 py-1 text-xs font-semibold cursor-pointer"
+                >
+                  <span>{PRICE_PRESETS[selectedPricePreset].label}</span>
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {noSmallParts && (
+                <button
+                  type="button"
+                  onClick={() => setNoSmallParts(false)}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] px-3 py-1 text-xs font-semibold cursor-pointer"
+                >
+                  <span>Choke-Safe</span>
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {selectedBrand && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedBrand(null)}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-variant)] text-[var(--primary)] px-3 py-1 text-xs font-semibold cursor-pointer"
+                >
+                  <span>{selectedBrand}</span>
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
+              <label htmlFor="catalog-sort" className="hidden sm:inline">
+                {isBn ? "সাজানো:" : "Sorted by:"}
+              </label>
+              <select
+                id="catalog-sort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+              >
+                <option value="bestselling">{isBn ? "জনপ্রিয় বাছাই" : "Parent Favorites"}</option>
+                <option value="price-asc">{isBn ? "দাম: কম থেকে বেশি" : "Price: Low to High"}</option>
+                <option value="price-desc">{isBn ? "দাম: বেশি থেকে কম" : "Price: High to Low"}</option>
+                <option value="rating">{isBn ? "সেরা রেটিং" : "Top Rated"}</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Grid */}
           {filteredProducts.length === 0 ? (
             <EmptyState
               illustration={<NoResultsIllustration className="w-36 h-36" />}
-              title={isBn ? "পছন্দের কোনো খেলনা পাওয়া যায়নি" : "No Matching Toys Found"}
+              title={isBn ? "কোনো খেলনা পাওয়া যায়নি" : "No Matching Toys Found"}
               description={
                 isBn
-                  ? "আপনার বর্তমান ফিল্টারের সাথে মিলে এমন কোনো খেলনা পাওয়া যায়নি। ফিল্টার সরিয়ে আবার চেষ্টা করুন।"
-                  : "We couldn't find any toys matching your current filter criteria. Try clearing some filters or searching for different categories."
+                  ? "আপনার নির্বাচিত ফিল্টার অনুযায়ী কোনো খেলনা পাওয়া যায়নি।"
+                  : "We couldn't find toys matching all active filters. Reset filters to see all available toys."
               }
               action={
                 <Button onClick={clearAllFilters} variant="primary" size="md">
@@ -420,61 +488,61 @@ function ProductListingContent({
               }
             />
           ) : (
-            <div className={`grid grid-cols-2 ${isDenseGrid ? "sm:grid-cols-3 lg:grid-cols-4" : "sm:grid-cols-3"} gap-4`}>
-              {filteredProducts.map((p) => (
-                <ProductCard key={p.id} product={p} />
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 items-stretch">
+              {filteredProducts.map((p, idx) => (
+                <ProductCard key={p.id} product={p} priority={idx < 3} />
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       {/* Mobile Filters Drawer */}
       <Drawer
         isOpen={isMobileFilterOpen}
         onClose={() => setIsMobileFilterOpen(false)}
-        title={isBn ? "ফিল্টার করুন" : "Filter Toys"}
+        title={isBn ? "খেলনা ফিল্টার করুন" : "Filter Toys"}
         position="bottom"
       >
-        <div className="space-y-6 py-2">
-          {/* Age */}
+        <div className="space-y-5 py-2">
           <div className="space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {isBn ? "প্রস্তাবিত বয়স" : "Age Range"}
+            <span className="text-xs font-semibold text-[var(--text-primary)] block">
+              {isBn ? "অভিভাবকের নিরাপত্তা" : "Parent Safety"}
             </span>
-            <div className="grid grid-cols-2 gap-2">
-              {AGE_FILTERS.map((age) => (
-                <button
-                  key={age.value}
-                  type="button"
-                  onClick={() => setSelectedAge(selectedAge === age.value ? null : age.value)}
-                  className={`p-2.5 rounded-2xl text-xs font-semibold border cursor-pointer ${
-                    selectedAge === age.value
-                      ? "bg-primary text-on-primary border-primary font-bold shadow-xs"
-                      : "border-[var(--border)] text-[var(--text-muted)]"
-                  }`}
-                >
-                  {isBn ? age.labelBn : age.label}
-                </button>
-              ))}
-            </div>
+            <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={noSmallParts}
+                onChange={(e) => setNoSmallParts(e.target.checked)}
+                className="rounded text-[var(--secondary)]"
+              />
+              <span>{isBn ? "ছোট খোলা অংশ নেই" : "No small detachable parts"}</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={inStockOnly}
+                onChange={(e) => setInStockOnly(e.target.checked)}
+                className="rounded text-[var(--secondary)]"
+              />
+              <span>{isBn ? "কেবল স্টকে আছে" : "In Stock Only"}</span>
+            </label>
           </div>
 
-          {/* Price Presets */}
           <div className="space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {isBn ? "মূল্য (টাকা ৳)" : "Price Presets"}
+            <span className="text-xs font-semibold text-[var(--text-primary)] block">
+              {isBn ? "মূল্য সীমা (BDT)" : "Price Range (BDT)"}
             </span>
-            <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-2">
               {PRICE_PRESETS.map((preset, idx) => (
                 <button
                   key={preset.label}
                   type="button"
                   onClick={() => setSelectedPricePreset(idx)}
-                  className={`w-full p-3 rounded-2xl text-xs font-semibold text-left border cursor-pointer ${
+                  className={`p-2.5 rounded-full text-xs font-semibold border cursor-pointer ${
                     selectedPricePreset === idx
-                      ? "bg-[var(--secondary-container)] text-[var(--on-secondary-container)] border-[var(--secondary-container)] font-bold shadow-xs"
-                      : "border-[var(--border)] text-[var(--text-muted)]"
+                      ? "bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)]"
+                      : "bg-[var(--surface-container-low)] border-[var(--outline-variant)] text-[var(--text-primary)]"
                   }`}
                 >
                   {isBn ? preset.labelBn : preset.label}
@@ -483,20 +551,7 @@ function ProductListingContent({
             </div>
           </div>
 
-          {/* Stock Toggle */}
-          <div>
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[var(--text-primary)]">
-              <input
-                type="checkbox"
-                checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
-                className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
-              />
-              <span>{isBn ? "কেবলমাত্র স্টকে আছে" : "In Stock Only"}</span>
-            </label>
-          </div>
-
-          <div className="pt-4 border-t border-[var(--border)] flex gap-3">
+          <div className="pt-4 border-t border-[var(--surface-container)] flex gap-3">
             <Button
               type="button"
               onClick={() => {
@@ -514,7 +569,7 @@ function ProductListingContent({
               variant="primary"
               className="flex-1 text-xs"
             >
-              {isBn ? "ফিল্টার প্রয়োগ" : "Apply Filters"}
+              {isBn ? "ফিল্টার প্রয়োগ" : "Apply Filters"}
             </Button>
           </div>
         </div>
@@ -527,8 +582,8 @@ export function ProductListing(props: ProductListingProps) {
   return (
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto px-4 py-12 text-center text-xs text-[var(--text-muted)] animate-pulse">
-          Loading catalog...
+        <div className="max-w-7xl mx-auto px-4 py-12 text-center text-xs text-[var(--text-muted)]">
+          Loading toy catalog...
         </div>
       }
     >

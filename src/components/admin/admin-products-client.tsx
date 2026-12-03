@@ -41,6 +41,11 @@ export function AdminProductsClient({
   const [newPrice, setNewPrice] = useState("1850");
   const [newStock, setNewStock] = useState("25");
   const [newMinAge, setNewMinAge] = useState("36");
+  const [newMaxAge, setNewMaxAge] = useState("96");
+  const [newMaterial, setNewMaterial] = useState("Non-toxic ABS");
+  const [newShortDesc, setNewShortDesc] = useState("");
+  const [newIsFeatured, setNewIsFeatured] = useState(true);
+  const [newIsDeal, setNewIsDeal] = useState(false);
   const [newChoking, setNewChoking] = useState(false);
   const [newImages, setNewImages] = useState<UploadedImageItem[]>([]);
 
@@ -49,6 +54,12 @@ export function AdminProductsClient({
   const [editCategorySlug, setEditCategorySlug] = useState("");
   const [editPrice, setEditPrice] = useState("");
   const [editStock, setEditStock] = useState("");
+  const [editMinAge, setEditMinAge] = useState("36");
+  const [editMaxAge, setEditMaxAge] = useState("96");
+  const [editMaterial, setEditMaterial] = useState("");
+  const [editShortDesc, setEditShortDesc] = useState("");
+  const [editIsFeatured, setEditIsFeatured] = useState(false);
+  const [editIsDeal, setEditIsDeal] = useState(false);
   const [editChoking, setEditChoking] = useState(false);
   const [editImages, setEditImages] = useState<UploadedImageItem[]>([]);
 
@@ -58,6 +69,12 @@ export function AdminProductsClient({
     setEditCategorySlug(prod.categorySlug || categories[0]?.slug || "building-blocks");
     setEditPrice(prod.basePrice.toString());
     setEditStock(prod.stock.toString());
+    setEditMinAge(String(prod.minAgeMonths ?? 36));
+    setEditMaxAge(String(prod.maxAgeMonths ?? 144));
+    setEditMaterial(prod.material || "");
+    setEditShortDesc(prod.shortDesc || "");
+    setEditIsFeatured(Boolean(prod.isFeatured));
+    setEditIsDeal(Boolean(prod.isDeal));
     setEditChoking(prod.chokingHazard ?? false);
     setEditImages(
       prod.images.map((url, i) => ({
@@ -92,7 +109,11 @@ export function AdminProductsClient({
         comparePrice: Math.round(priceNum * 1.2),
         stock: stockNum,
         minAgeMonths: parseInt(newMinAge) || 36,
-        maxAgeMonths: 144,
+        maxAgeMonths: parseInt(newMaxAge) || 144,
+        material: newMaterial.trim() || null,
+        shortDesc: newShortDesc.trim(),
+        isFeatured: newIsFeatured,
+        isDeal: newIsDeal,
         chokingHazard: newChoking,
         status: "ACTIVE",
         images: imageUrls,
@@ -102,6 +123,7 @@ export function AdminProductsClient({
         toast.success(`Published "${newName}" to catalog!`);
         setShowAddModal(false);
         setNewName("");
+        setNewShortDesc("");
         setNewImages([]);
         window.location.reload();
       } else {
@@ -131,6 +153,12 @@ export function AdminProductsClient({
         basePrice: priceNum,
         comparePrice: editingProduct.comparePrice,
         stock: stockNum,
+        minAgeMonths: parseInt(editMinAge) || 36,
+        maxAgeMonths: parseInt(editMaxAge) || 144,
+        material: editMaterial.trim() || null,
+        shortDesc: editShortDesc.trim(),
+        isFeatured: editIsFeatured,
+        isDeal: editIsDeal,
         chokingHazard: editChoking,
         status: "ACTIVE",
         images: imageUrls,
@@ -174,7 +202,7 @@ export function AdminProductsClient({
             Toy Product Catalog ({products.length})
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
-            PostgreSQL-persisted inventory, age appropriateness indicators, and multi-image catalog management.
+            Turso-persisted inventory, age appropriateness tags, safety badges, and multi-image catalog management.
           </p>
         </div>
 
@@ -391,7 +419,7 @@ export function AdminProductsClient({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-[var(--text-primary)]">Initial Stock *</label>
                 <Input
@@ -403,7 +431,7 @@ export function AdminProductsClient({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[var(--text-primary)]">Min Age (Months) *</label>
+                <label className="text-xs font-bold text-[var(--text-primary)]">Min Age (Mo) *</label>
                 <Input
                   type="number"
                   value={newMinAge}
@@ -411,6 +439,56 @@ export function AdminProductsClient({
                   required
                 />
               </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-primary)]">Max Age (Mo)</label>
+                <Input
+                  type="number"
+                  value={newMaxAge}
+                  onChange={(e) => setNewMaxAge(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-primary)]">Safety Tag / Material</label>
+                <Input
+                  placeholder="Non-toxic ABS"
+                  value={newMaterial}
+                  onChange={(e) => setNewMaterial(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-primary)]">Short Card Description</label>
+                <Input
+                  placeholder="Concise benefit line for toy card"
+                  value={newShortDesc}
+                  onChange={(e) => setNewShortDesc(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-4 pt-1">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={newIsFeatured}
+                  onChange={(e) => setNewIsFeatured(e.target.checked)}
+                  className="w-4 h-4 rounded text-[var(--primary)]"
+                />
+                <span>Featured Trending Toy</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={newIsDeal}
+                  onChange={(e) => setNewIsDeal(e.target.checked)}
+                  className="w-4 h-4 rounded text-[var(--primary)]"
+                />
+                <span>Flash Deal</span>
+              </label>
             </div>
 
             <div className="space-y-1">
@@ -494,7 +572,7 @@ export function AdminProductsClient({
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-[var(--text-primary)]">Price (৳ BDT)</label>
                 <Input
@@ -514,6 +592,65 @@ export function AdminProductsClient({
                   required
                 />
               </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-primary)]">Min Age (Mo)</label>
+                <Input
+                  type="number"
+                  value={editMinAge}
+                  onChange={(e) => setEditMinAge(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-primary)]">Max Age (Mo)</label>
+                <Input
+                  type="number"
+                  value={editMaxAge}
+                  onChange={(e) => setEditMaxAge(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-primary)]">Safety Tag / Material</label>
+                <Input
+                  placeholder="Non-toxic ABS"
+                  value={editMaterial}
+                  onChange={(e) => setEditMaterial(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--text-primary)]">Short Card Description</label>
+                <Input
+                  placeholder="Concise benefit line for toy card"
+                  value={editShortDesc}
+                  onChange={(e) => setEditShortDesc(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-4 pt-1">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={editIsFeatured}
+                  onChange={(e) => setEditIsFeatured(e.target.checked)}
+                  className="w-4 h-4 rounded text-[var(--primary)]"
+                />
+                <span>Featured Trending Toy</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={editIsDeal}
+                  onChange={(e) => setEditIsDeal(e.target.checked)}
+                  className="w-4 h-4 rounded text-[var(--primary)]"
+                />
+                <span>Flash Deal</span>
+              </label>
             </div>
 
             <div className="space-y-1">

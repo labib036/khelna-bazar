@@ -228,6 +228,20 @@ export interface StoreSettings {
   instagramUrl?: string;
   youtubeUrl?: string;
   tiktokUrl?: string;
+  heroBadge?: string;
+  heroTitle?: string;
+  heroSubtitle?: string;
+  heroPrimaryCta?: string;
+  heroSecondaryCta?: string;
+  heroImage?: string;
+  heroShowAgePills?: boolean;
+  footerBio?: string;
+  dhakaHubName?: string;
+  dhakaHubAddress?: string;
+  dhakaHubPhone?: string;
+  chattogramHubName?: string;
+  chattogramHubAddress?: string;
+  chattogramHubEmail?: string;
 }
 
 export interface PublicStoreSettings {
@@ -248,6 +262,24 @@ export interface PublicStoreSettings {
   bkashMerchantNumber?: string;
   nagadMerchantNumber?: string;
   maintenanceMode: boolean;
+  facebookUrl?: string;
+  instagramUrl?: string;
+  youtubeUrl?: string;
+  tiktokUrl?: string;
+  heroBadge?: string;
+  heroTitle?: string;
+  heroSubtitle?: string;
+  heroPrimaryCta?: string;
+  heroSecondaryCta?: string;
+  heroImage?: string;
+  heroShowAgePills?: boolean;
+  footerBio?: string;
+  dhakaHubName?: string;
+  dhakaHubAddress?: string;
+  dhakaHubPhone?: string;
+  chattogramHubName?: string;
+  chattogramHubAddress?: string;
+  chattogramHubEmail?: string;
 }
 
 export interface StockMovementEntry {

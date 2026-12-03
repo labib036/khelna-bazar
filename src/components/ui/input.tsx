@@ -27,7 +27,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       onClear,
       id,
       value,
-      variant = "pill",
+      variant = "default",
       ...props
     },
     ref
@@ -37,7 +37,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="block text-xs font-bold text-[var(--text-primary)]">
+          <label htmlFor={inputId} className="block text-xs font-semibold text-[var(--text-primary)]">
             {label}
           </label>
         )}
@@ -52,8 +52,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={type}
             value={value}
             className={cn(
-              "flex h-11 w-full border border-[var(--border)] bg-[var(--surface-container-low)] px-4 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all duration-150 focus:border-[var(--primary)] focus:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 disabled:cursor-not-allowed disabled:opacity-50 shadow-xs",
-              variant === "pill" ? "rounded-full px-5" : "rounded-xl",
+              "flex h-10 w-full border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--outline)] transition-colors duration-[120ms] focus:border-[var(--primary)] focus:bg-[var(--surface-container-lowest)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50",
+              variant === "pill" ? "rounded-full px-4" : "rounded-xl",
               leadingIcon && (variant === "pill" ? "pl-11" : "pl-10"),
               (trailingIcon || (clearable && value)) && (variant === "pill" ? "pr-11" : "pr-10"),
               error && "border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20",

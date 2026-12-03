@@ -79,103 +79,104 @@ export default function AdminInventoryPage() {
   return (
     <div className="space-y-6">
         <div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-black text-[#18191F] dark:text-white">
+          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
             Warehouse Inventory &amp; Stock Levels
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
             Real-time SKU stock tracking, quick restock adjustments, and low inventory alerts.
           </p>
         </div>
 
         {/* Search Bar */}
-        <div className="bg-white dark:bg-[#1B1C24] p-5 rounded-3xl border border-[#E8E2DE] dark:border-[#2E303E] shadow-sm">
+        <div className="bg-[var(--surface-container-lowest)] p-5 rounded-xl border border-[var(--outline-variant)]">
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--outline)] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by SKU or toy name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-[#DC012B] bg-[#FAF8F6] dark:bg-[#242531]"
+              className="w-full h-10 pl-10 pr-4 rounded-xl border border-[var(--outline-variant)] text-xs focus:outline-none focus:border-[var(--primary)] bg-[var(--surface-container-low)]"
             />
           </div>
         </div>
 
         {/* Inventory Table */}
-        <div className="bg-white dark:bg-[#1B1C24] rounded-3xl border border-[#E8E2DE] dark:border-[#2E303E] overflow-hidden shadow-sm">
+        <div className="bg-[var(--surface-container-lowest)] rounded-xl border border-[var(--outline-variant)] overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-[#E8E2DE] dark:border-[#2E303E] bg-[#FAF8F6] dark:bg-[#242531] text-slate-400 font-bold uppercase tracking-wider text-[11px]">
-                <th className="p-5">SKU</th>
-                <th className="p-5">Toy Title &amp; Edition</th>
-                <th className="p-5">Unit Price (৳)</th>
-                <th className="p-5">Current Stock</th>
-                <th className="p-5">Health Status</th>
-                <th className="p-5 text-right">Adjust Stock</th>
+              <tr className="border-b border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--text-muted)] font-semibold uppercase tracking-wider text-[11px]">
+                <th className="p-4">SKU</th>
+                <th className="p-4">Toy Title &amp; Edition</th>
+                <th className="p-4">Unit Price (৳)</th>
+                <th className="p-4">Current Stock</th>
+                <th className="p-4">Health Status</th>
+                <th className="p-4 text-right">Adjust Stock</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-[var(--surface-container)]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-slate-400">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#DC012B]" />
+                  <td colSpan={6} className="p-8 text-center text-[var(--text-muted)]">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[var(--primary)]" />
                     <span>Loading inventory stock...</span>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-slate-400">
+                  <td colSpan={6} className="p-8 text-center text-[var(--text-muted)]">
                     No inventory SKUs found.
                   </td>
                 </tr>
               ) : (
                 filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#FAF8F6] dark:hover:bg-[#242531] transition-colors">
-                    <td className="p-5 font-mono font-bold text-[#DC012B] text-xs">{item.sku}</td>
-                    <td className="p-5">
-                      <span className="font-bold text-[#18191F] dark:text-white block line-clamp-1">
+                  <tr key={item.id} className="hover:bg-[var(--surface-container-low)] transition-colors">
+                    <td className="p-4 font-mono font-bold text-[var(--primary)] text-xs">{item.sku}</td>
+                    <td className="p-4">
+                      <span className="font-semibold text-[var(--text-primary)] block line-clamp-1">
                         {item.name}
                       </span>
-                      <span className="text-[11px] text-slate-400">{item.title}</span>
+                      <span className="text-[11px] text-[var(--text-muted)]">{item.title}</span>
                     </td>
-                    <td className="p-5 font-bold text-slate-700 dark:text-slate-300">
+                    <td className="p-4 font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                       {formatPrice(item.price)}
                     </td>
-                    <td className="p-5 font-black text-sm text-[#18191F] dark:text-white">
+                    <td className="p-4 font-semibold text-sm text-[var(--text-primary)] tabular-nums">
                       {item.stock} units
                     </td>
-                    <td className="p-5">
+                    <td className="p-4">
                       {item.stock > 10 ? (
-                        <span className="text-emerald-600 font-bold flex items-center gap-1">
+                        <span className="text-[var(--secondary)] font-semibold flex items-center gap-1">
                           <CheckCircle className="w-3.5 h-3.5" /> Healthy
                         </span>
                       ) : item.stock > 0 ? (
-                        <span className="text-amber-600 font-bold flex items-center gap-1">
+                        <span className="text-[var(--accent)] font-semibold flex items-center gap-1">
                           <AlertTriangle className="w-3.5 h-3.5" /> Low Stock
                         </span>
                       ) : (
-                        <span className="text-rose-600 font-bold">Out of Stock</span>
+                        <span className="text-[var(--danger)] font-semibold">Out of Stock</span>
                       )}
                     </td>
-                    <td className="p-5 text-right">
-                      <div className="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl">
+                    <td className="p-4 text-right">
+                      <div className="inline-flex items-center gap-1.5 bg-[var(--surface-container-low)] p-1.5 rounded-xl border border-[var(--outline-variant)]">
                         <button
                           onClick={() => handleAdjust(item.id, -1)}
-                          className="w-7 h-7 rounded-lg bg-white dark:bg-[#1B1C24] text-slate-600 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200 cursor-pointer shadow-xs"
+                          className="w-7 h-7 rounded-lg bg-[var(--surface-container-lowest)] text-[var(--text-primary)] flex items-center justify-center hover:bg-[var(--surface-container)] cursor-pointer"
                           title="-1 Unit"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
                         <button
                           onClick={() => handleAdjust(item.id, +5)}
-                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1B1C24] text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-200 cursor-pointer shadow-xs"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--surface-container-lowest)] text-[var(--text-primary)] font-semibold text-xs hover:bg-[var(--surface-container)] cursor-pointer"
                           title="+5 Restock"
                         >
                           +5
                         </button>
                         <button
                           onClick={() => handleAdjust(item.id, +20)}
-                          className="px-2.5 py-1 rounded-lg bg-[#DC012B] text-white font-bold text-xs hover:bg-[#B80023] cursor-pointer shadow-xs"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] font-semibold text-xs hover:bg-[var(--primary-container)] cursor-pointer"
                           title="+20 Batch Restock"
                         >
                           +20
@@ -187,6 +188,7 @@ export default function AdminInventoryPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
   );

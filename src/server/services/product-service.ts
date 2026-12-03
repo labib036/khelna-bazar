@@ -58,17 +58,17 @@ async function queryProducts(params?: ProductQueryParams): Promise<{ products: T
     if (params?.ageRange) {
       if (params.ageRange === "0-12m") {
         whereClause.minAgeMonths = { lte: 12 };
-      } else if (params.ageRange === "1-2y") {
+      } else if (params.ageRange === "1-2y" || params.ageRange === "1-2") {
         whereClause.minAgeMonths = { lte: 24 };
         whereClause.maxAgeMonths = { gte: 12 };
-      } else if (params.ageRange === "3-4y") {
-        whereClause.minAgeMonths = { lte: 48 };
+      } else if (params.ageRange === "3-4y" || params.ageRange === "3-5") {
+        whereClause.minAgeMonths = { lte: 60 };
         whereClause.maxAgeMonths = { gte: 36 };
-      } else if (params.ageRange === "5-7y") {
-        whereClause.minAgeMonths = { lte: 84 };
+      } else if (params.ageRange === "5-7y" || params.ageRange === "6-8") {
+        whereClause.minAgeMonths = { lte: 96 };
         whereClause.maxAgeMonths = { gte: 60 };
-      } else if (params.ageRange === "8-11y") {
-        whereClause.minAgeMonths = { lte: 132 };
+      } else if (params.ageRange === "8-11y" || params.ageRange === "9-12") {
+        whereClause.minAgeMonths = { lte: 144 };
         whereClause.maxAgeMonths = { gte: 96 };
       } else if (params.ageRange === "12+") {
         whereClause.minAgeMonths = { gte: 144 };
@@ -248,6 +248,7 @@ async function queryCategories(): Promise<StoreCategory[]> {
         description: c.description || "",
         image: c.image || null,
         itemCount: c._count.products,
+        isFeatured: Boolean(c.isFeatured),
         children: c.children.map((ch: any) => ({ name: ch.name, slug: ch.slug })),
       }));
     }

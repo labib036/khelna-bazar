@@ -346,7 +346,7 @@ export function ImageCropModal({
         {/* Top Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--surface-container-low)]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[var(--primary)] text-white flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shadow-xs">
               <Crop className="w-5 h-5" />
             </div>
             <div>
@@ -615,7 +615,7 @@ export function ImageCropModal({
                       onClick={() => handleRatioChange(ratio)}
                       className={`py-1.5 text-xs font-extrabold rounded-lg transition-all capitalize cursor-pointer ${
                         aspectRatio === ratio
-                          ? "bg-[var(--primary)] text-white shadow-xs"
+                          ? "bg-[var(--primary)] text-[var(--on-primary)] shadow-xs"
                           : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >

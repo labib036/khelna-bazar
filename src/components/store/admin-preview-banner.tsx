@@ -14,21 +14,22 @@ export function AdminPreviewBanner() {
   return (
     <aside
       aria-label="Admin Storefront Preview Bar"
-      className="bg-[#18191F] text-white px-4 py-2 text-xs font-medium flex items-center justify-between border-b border-slate-800 sticky top-0 z-50 shadow-md"
+      className="bg-[#101413] text-[#DFE3E1] px-4 py-2 text-xs font-medium flex items-center justify-between border-b border-[#5B4041] z-50"
     >
       <div className="flex items-center gap-2 min-w-0">
-        <Shield className="w-4 h-4 text-amber-400 shrink-0" />
+        <Shield className="w-4 h-4 text-[#F59E0B] shrink-0" />
         <span className="truncate">
-          <strong className="text-white">Admin Preview:</strong> You are viewing the storefront as{" "}
-          <span className="text-amber-300 font-bold uppercase">{user.role}</span> ({user.name || user.email}).
+          <strong className="text-white">Storefront Preview:</strong> Signed in as{" "}
+          <span className="text-[#97F5CC] font-semibold uppercase">{user.role}</span> (
+          {user.name || user.email}).
         </span>
       </div>
       <Link
         href="/admin/dashboard"
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition-colors shrink-0 shadow-xs ml-3"
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#95002A] hover:bg-[#BE123C] text-white font-semibold text-xs transition-colors shrink-0 ml-3"
       >
-        <span>Console</span>
-        <ArrowRight className="w-3 h-3" />
+        <span>Storefront CMS</span>
+        <ArrowRight className="w-3.5 h-3.5" />
       </Link>
     </aside>
   );

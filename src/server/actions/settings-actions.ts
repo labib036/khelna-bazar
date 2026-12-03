@@ -34,6 +34,20 @@ const UpdateSettingsSchema = z.object({
   instagramUrl: z.string().optional(),
   youtubeUrl: z.string().optional(),
   tiktokUrl: z.string().optional(),
+  heroBadge: z.string().optional(),
+  heroTitle: z.string().optional(),
+  heroSubtitle: z.string().optional(),
+  heroPrimaryCta: z.string().optional(),
+  heroSecondaryCta: z.string().optional(),
+  heroImage: z.string().optional(),
+  heroShowAgePills: z.boolean().optional(),
+  footerBio: z.string().optional(),
+  dhakaHubName: z.string().optional(),
+  dhakaHubAddress: z.string().optional(),
+  dhakaHubPhone: z.string().optional(),
+  chattogramHubName: z.string().optional(),
+  chattogramHubAddress: z.string().optional(),
+  chattogramHubEmail: z.string().optional(),
 });
 
 /**

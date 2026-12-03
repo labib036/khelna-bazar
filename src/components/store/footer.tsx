@@ -1,274 +1,172 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
-import { Button } from "@/components/ui/button";
-import {
-  Truck,
-  ShieldCheck,
-  RotateCcw,
-  Sparkles,
-  Phone,
-  Mail,
-  MapPin,
-  Clock,
-  ArrowUp,
-  Send,
-} from "lucide-react";
+import { Globe, Camera, PlayCircle, MessageSquare } from "lucide-react";
+import type { PublicStoreSettings } from "@/types/store";
+import { useLanguage } from "@/lib/i18n";
 
-export function Footer() {
-  const [newsletterEmail, setNewsletterEmail] = useState("");
-  const [newsletterSuccess, setNewsletterSuccess] = useState(false);
+interface FooterProps {
+  settings?: PublicStoreSettings | null;
+}
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newsletterEmail.trim() && newsletterEmail.includes("@")) {
-      setNewsletterSuccess(true);
-      setNewsletterEmail("");
-    }
-  };
+export function Footer({ settings }: FooterProps) {
+  const { locale } = useLanguage();
+  const isBn = locale === "bn";
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const footerBio =
+    settings?.footerBio ||
+    "Bangladesh's parent-trusted online toy store—delivering safe, non-toxic, and age-appropriate toys to families across all 64 districts.";
+  const dhakaHubName = settings?.dhakaHubName || "BD · Dhaka Hub";
+  const dhakaHubAddress = settings?.dhakaHubAddress || "House 14, Road 6, Dhanmondi, Dhaka 1205";
+  const dhakaHubPhone = settings?.dhakaHubPhone || settings?.hotline || "+880 1712-039707";
+  const chattogramHubName = settings?.chattogramHubName || "BD · Chattogram Hub";
+  const chattogramHubAddress =
+    settings?.chattogramHubAddress || "42 Nasirabad Housing Society, Chattogram 4209";
+  const chattogramHubEmail = settings?.chattogramHubEmail || "support@khelnabazar.com.bd";
+
+  const whatsappDigits = (siteConfig.contact.whatsapp || "01712039707").replace(/[^0-9]/g, "");
 
   return (
-    <footer className="bg-[#18191F] text-slate-300 pt-16 pb-12 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        {/* Value Props & Trust Badges Strip (Confirmed by Owner) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pb-12 border-b border-slate-800">
-          <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-900/40 border border-slate-800">
-            <div className="p-3 rounded-xl bg-[var(--primary-fixed)] text-[var(--primary)] shrink-0">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-heading font-bold text-white text-sm">Inspect Before You Accept</h4>
-              <p className="text-xs text-slate-400 mt-0.5">Check your toy in front of the delivery person before accepting.</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-900/40 border border-slate-800">
-            <div className="p-3 rounded-xl bg-amber-500/10 text-amber-400 shrink-0">
-              <RotateCcw className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-heading font-bold text-white text-sm">Defective? We Refund</h4>
-              <p className="text-xs text-slate-400 mt-0.5">Full refund for defective products reported at delivery.</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-900/40 border border-slate-800">
-            <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 shrink-0">
-              <Truck className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-heading font-bold text-white text-sm">Cash on Delivery</h4>
-              <p className="text-xs text-slate-400 mt-0.5">Pay in cash when you receive your order.</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-900/40 border border-slate-800">
-            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 shrink-0">
-              <Phone className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-heading font-bold text-white text-sm">Order Support</h4>
-              <p className="text-xs text-slate-400 mt-0.5">Call or WhatsApp 01712-039707</p>
-            </div>
+    <footer className="bg-[#101413] text-[#DFE3E1] border-t border-[#5B4041] py-12 px-4 sm:px-6 kb-animate kb-delay-2">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8">
+        {/* Brand & Socials */}
+        <div className="md:col-span-4 flex flex-col gap-4">
+          <Link href="/" className="flex items-center gap-2.5 w-fit">
+            <Image
+              src="/images/khelna-bazar-logo.png"
+              alt="KhelnaBazar logo"
+              width={36}
+              height={36}
+              className="w-9 h-9 rounded-md object-cover border border-[#5B4041] bg-white"
+            />
+            <span className="font-heading font-semibold text-xl text-[#DFE3E1]">
+              KhelnaBazar.com.bd
+            </span>
+          </Link>
+          <p className="text-sm text-[#E3BDBF] max-w-prose leading-relaxed">
+            {isBn
+              ? "বাংলাদেশের অভিভাবকদের বিশ্বস্ত অনলাইন খেলনার দোকান—সারা দেশের ৬৪ জেলায় নিরাপদ ও বয়স-উপযোগী খেলনা পৌঁছে দিচ্ছি।"
+              : footerBio}
+          </p>
+          <div className="flex items-center gap-2 pt-1">
+            <Link
+              href={settings?.facebookUrl || "/c/all"}
+              aria-label="Facebook"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-[#181D1C] border border-[#5B4041] text-[#DFE3E1] hover:border-[#FFB2B7] transition-colors duration-[120ms]"
+            >
+              <Globe className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href={settings?.instagramUrl || "/new-arrivals"}
+              aria-label="Instagram"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-[#181D1C] border border-[#5B4041] text-[#DFE3E1] hover:border-[#FFB2B7] transition-colors duration-[120ms]"
+            >
+              <Camera className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href={settings?.youtubeUrl || "/gift-finder"}
+              aria-label="YouTube"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-[#181D1C] border border-[#5B4041] text-[#DFE3E1] hover:border-[#FFB2B7] transition-colors duration-[120ms]"
+            >
+              <PlayCircle className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <a
+              href={`https://wa.me/88${whatsappDigits}`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="WhatsApp"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-[#181D1C] border border-[#5B4041] text-[#DFE3E1] hover:border-[#FFB2B7] transition-colors duration-[120ms]"
+            >
+              <MessageSquare className="w-4 h-4" aria-hidden="true" />
+            </a>
           </div>
         </div>
 
-        {/* Main Footer Links & Newsletter */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
-          {/* Brand Info & Contact */}
-          <div className="lg:col-span-2 space-y-4">
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="relative w-11 h-11 rounded-full overflow-hidden bg-white p-0.5 shrink-0 shadow-sm border border-[#DC012B]/40 movable-logo">
-                <Image
-                  src="/images/khelna-bazar-logo.png"
-                  alt="Khelna Bazar Logo"
-                  fill
-                  className="object-contain"
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-heading font-black text-2xl text-white leading-none">
-                  KHELNA <span className="text-[#DC012B]">BAZAR</span>
-                </span>
-                <span className="text-[9px] font-bold tracking-widest text-[#DC012B] uppercase mt-0.5">
-                  khelnabazar.com.bd
-                </span>
-              </div>
-            </Link>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              The fastest, most joyful toy shopping experience in Bangladesh. Every product is handpicked to nurture
-              curiosity, physical coordination, and endless smiles.
-            </p>
+        {/* Shop Column */}
+        <div className="md:col-span-2 flex flex-col gap-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#DFE3E1]">
+            {isBn ? "শপ" : "Shop"}
+          </h3>
+          <ul className="flex flex-col gap-2 text-sm text-[#E3BDBF]">
+            <li>
+              <Link href="/c/all" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "সব খেলনা" : "All Toys"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/c/all?age=1-2" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "১–২ বছর" : "Ages 1–2"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/c/all?age=3-5" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "৩–৫ বছর" : "Ages 3–5"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/c/all?age=6-8" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "৬–৮ বছর" : "Ages 6–8"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/c/stem-robotics" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "স্টেম কিট" : "STEM Kits"}
+              </Link>
+            </li>
+          </ul>
+        </div>
 
-            <div className="space-y-2 text-xs text-slate-400 pt-2">
-              {siteConfig.contact.hotline && (
-                <a
-                  href={`tel:${siteConfig.contact.hotline.replace(/[\s-]/g, "")}`}
-                  className="flex items-center gap-2 hover:text-white transition-colors"
-                >
-                  <Phone className="w-4 h-4 text-amber-400" />
-                  <span className="font-semibold text-white">Hotline: {siteConfig.contact.hotline}</span>
-                </a>
-              )}
-              {siteConfig.contact.whatsapp && (
-                <a
-                  href={`https://wa.me/88${siteConfig.contact.whatsapp.replace(/[\s-]/g, "")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 hover:text-white transition-colors"
-                >
-                  <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-[10px]">W</span>
-                  <span className="font-semibold text-white">WhatsApp: {siteConfig.contact.whatsappDisplay || siteConfig.contact.hotline}</span>
-                </a>
-              )}
-              {siteConfig.contact.email ? (
-                <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-[var(--primary)]" />
-                  <span>{siteConfig.contact.email}</span>
-                </div>
-              ) : null}
-              {siteConfig.contact.address ? (
-                <div className="flex items-start gap-2">
-                  <MapPin className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
-                  <span>{siteConfig.contact.address}</span>
-                </div>
-              ) : null}
-              {siteConfig.contact.hours ? (
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[var(--tertiary)]" />
-                  <span>{siteConfig.contact.hours}</span>
-                </div>
-              ) : null}
-            </div>
-          </div>
+        {/* Parents Column */}
+        <div className="md:col-span-2 flex flex-col gap-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#DFE3E1]">
+            {isBn ? "অভিভাবক" : "Parents"}
+          </h3>
+          <ul className="flex flex-col gap-2 text-sm text-[#E3BDBF]">
+            <li>
+              <Link href="/#safety-promise" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "নিরাপত্তা প্রতিশ্রুতি" : "Safety Promise"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/track-order" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "অর্ডার ট্র্যাকিং" : "Track Order"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/pages/shipping-policy" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "বিকাশ ও ক্যাশ অন ডেলিভারি" : "bKash & COD"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/pages/return-refund-policy" className="hover:text-[#DFE3E1] transition-colors">
+                {isBn ? "রিটার্ন নীতিমালা" : "Return Policy"}
+              </Link>
+            </li>
+          </ul>
+        </div>
 
-          {/* Quick Shop Links */}
-          <div className="space-y-3">
-            <h4 className="font-heading font-bold text-sm text-white">Popular Departments</h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <Link href="/c/building-blocks" className="hover:text-[#FFC93C] transition-colors">
-                  Building Blocks & Bricks
-                </Link>
-              </li>
-              <li>
-                <Link href="/c/stem-science" className="hover:text-[#FFC93C] transition-colors">
-                  STEM & Science Kits
-                </Link>
-              </li>
-              <li>
-                <Link href="/c/rc-vehicles" className="hover:text-[#FFC93C] transition-colors">
-                  RC Cars & Drones
-                </Link>
-              </li>
-              <li>
-                <Link href="/c/baby-toddler" className="hover:text-[#FFC93C] transition-colors">
-                  Baby & Toddler Montessori
-                </Link>
-              </li>
-              <li>
-                <Link href="/c/plush-toys" className="hover:text-[#FFC93C] transition-colors">
-                  Plush & Teddy Bears
-                </Link>
-              </li>
-              <li>
-                <Link href="/c/board-games-puzzles" className="hover:text-[#FFC93C] transition-colors">
-                  Family Board Games
-                </Link>
-              </li>
-              <li>
-                <Link href="/deals" className="text-[#FF6B6B] hover:underline font-semibold">
-                  Today's Flash Deals
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Customer Service */}
-          <div className="space-y-3">
-            <h4 className="font-heading font-bold text-sm text-white">Customer Support</h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <Link href="/track-order" className="hover:text-[#DC012B] transition-colors">
-                  Track Delivery Order
-                </Link>
-              </li>
-              <li>
-                <Link href="/pages/shipping-policy" className="hover:text-[#DC012B] transition-colors">
-                  Cash on Delivery Info
-                </Link>
-              </li>
-              <li>
-                <Link href="/pages/return-refund-policy" className="hover:text-[#DC012B] transition-colors">
-                  Delivery Return &amp; Refund Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/pages/about-us" className="hover:text-[#DC012B] transition-colors">
-                  About Khelna Bazar
-                </Link>
-              </li>
-              <li>
-                <Link href="/pages/privacy-policy" className="hover:text-[#DC012B] transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/pages/terms" className="hover:text-[#DC012B] transition-colors">
-                  Terms & Conditions
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Customer Helpline & Verification */}
-          <div className="space-y-4">
-            <h4 className="font-heading font-bold text-sm text-white">Direct Order &amp; Helpline</h4>
-            <p className="text-xs text-slate-400">
-              For order confirmations, delivery status, or toy advice, call or WhatsApp our hotline directly:
-            </p>
-            <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-              <div className="flex items-center gap-2 text-white font-bold text-sm">
-                <Phone className="w-4 h-4 text-amber-400" />
-                <a href="tel:01712039707" className="hover:text-[#DC012B] transition-colors">
-                  01712-039707
-                </a>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Payment via Cash on Delivery, bKash, or Nagad (01712-039707).
+        {/* Our Hubs Column */}
+        <div className="md:col-span-4 flex flex-col gap-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#DFE3E1]">
+            {isBn ? "আমাদের হাব" : "Our Hubs"}
+          </h3>
+          <div className="flex flex-col gap-2.5">
+            <div className="rounded-xl bg-[#181D1C] border border-[#5B4041] p-4 flex flex-col gap-1">
+              <p className="font-semibold text-base text-[#DFE3E1]">{dhakaHubName}</p>
+              <p className="text-sm text-[#E3BDBF]">{dhakaHubAddress}</p>
+              <p className="font-mono text-[13px] font-medium text-[#DFE3E1] tabular-nums">
+                {dhakaHubPhone}
               </p>
             </div>
-            <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>Inspect product in front of the courier before accepting.</span>
+            <div className="rounded-xl bg-[#181D1C] border border-[#5B4041] p-4 flex flex-col gap-1">
+              <p className="font-semibold text-base text-[#DFE3E1]">{chattogramHubName}</p>
+              <p className="text-sm text-[#E3BDBF]">{chattogramHubAddress}</p>
+              <p className="font-mono text-[13px] font-medium text-[#DFE3E1]">
+                {chattogramHubEmail}
+              </p>
             </div>
-          </div>
-        </div>
-
-        {/* Bottom Bar & Copyright */}
-        <div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>&copy; {new Date().getFullYear()} KHELNA BAZAR. All rights reserved. Crafted with care for parents & kids in Bangladesh.</p>
-
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-slate-300 font-semibold border border-slate-800">
-              <Truck className="w-3.5 h-3.5 text-[#2EC4B6]" />
-              <span>Cash on Delivery Partner</span>
-            </span>
-
-            <button
-              onClick={scrollToTop}
-              className="p-2 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors cursor-pointer"
-              aria-label="Back to top"
-            >
-              <ArrowUp className="w-4 h-4" />
-            </button>
           </div>
         </div>
       </div>

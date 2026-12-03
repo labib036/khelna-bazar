@@ -19,7 +19,10 @@ import {
   Users,
   ShieldAlert,
   ExternalLink,
-  ShieldCheck,
+  FolderTree,
+  BarChart3,
+  UserCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -43,21 +46,24 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const isSuperAdmin = userRole === "SUPER_ADMIN";
   const isAdminOrSuper = userRole === "ADMIN" || isSuperAdmin;
 
-  const baseNavItems = [
-    { label: "Dashboard Overview", href: "/admin/dashboard", icon: LayoutDashboard, exact: true },
+  const navItems = [
+    { label: "Overview & Hero CMS", href: "/admin/dashboard", icon: LayoutDashboard, exact: true },
     { label: "Orders & COD Cash", href: "/admin/orders", icon: ShoppingBag, exact: false },
     ...(isAdminOrSuper
       ? [
-          { label: "Product Catalog", href: "/admin/products", icon: Package, exact: false },
-          { label: "Inventory & Stock", href: "/admin/inventory", icon: Layers, exact: false },
-          { label: "Coupons & Discounts", href: "/admin/coupons", icon: Tag, exact: false },
-          { label: "Store & Delivery Settings", href: "/admin/settings", icon: Settings, exact: false },
+          { label: "Products & Stock", href: "/admin/products", icon: Package, exact: false },
+          { label: "Categories & Ages", href: "/admin/categories", icon: FolderTree, exact: false },
+          { label: "Inventory Alerts", href: "/admin/inventory", icon: Layers, exact: false },
+          { label: "Coupons & Deals", href: "/admin/coupons", icon: Tag, exact: false },
+          { label: "Customers", href: "/admin/customers", icon: UserCheck, exact: false },
+          { label: "Sales Reports", href: "/admin/reports", icon: BarChart3, exact: false },
+          { label: "Store & Hubs Settings", href: "/admin/settings", icon: Settings, exact: false },
         ]
       : []),
     ...(isSuperAdmin
       ? [
           { label: "Staff Accounts", href: "/admin/staff", icon: Users, exact: false },
-          { label: "Security & Audit Logs", href: "/admin/audit-logs", icon: ShieldAlert, exact: false },
+          { label: "Security Audit Logs", href: "/admin/audit-logs", icon: ShieldAlert, exact: false },
         ]
       : []),
   ];
@@ -72,113 +78,97 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <div
       data-testid="admin-dashboard-shell"
-      className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col lg:flex-row font-sans"
+      className="min-h-dvh bg-[var(--surface)] text-[var(--text-primary)] flex flex-col font-sans"
     >
-      {/* Mobile Top Header */}
-      <header className="lg:hidden bg-stone-900 text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-40 border-b border-stone-800 shadow-sm">
-        <button
-          onClick={() => setIsSidebarOpen(true)}
-          className="p-2 text-stone-300 hover:text-white rounded-xl focus:outline-none cursor-pointer"
-          aria-label="Open sidebar menu"
-        >
-          <Menu className="w-6 h-6" />
-        </button>
-        <Link href="/admin/dashboard" className="flex items-center gap-2.5">
-          <div className="relative w-8 h-8 rounded-full overflow-hidden bg-white p-0.5 border border-[var(--primary)]/30 shrink-0">
-            <Image
-              src="/images/khelna-bazar-logo.png"
-              alt="Khelna Bazar"
-              fill
-              className="object-contain p-0.5"
-            />
-          </div>
-          <span className="font-heading font-black text-lg text-white tracking-tight">
-            KHELNA <span className="text-[var(--primary)]">ADMIN</span>
+      {/* Fixed Top Admin Header Bar (Matches Stitch Admin CMS Topbar) */}
+      <header className="sticky top-0 z-40 h-16 bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] px-4 sm:px-6 flex items-center justify-between gap-3 shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setIsSidebarOpen(true)}
+            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] text-[var(--text-primary)] hover:border-[var(--primary)] cursor-pointer shrink-0"
+            aria-label="Open admin menu"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+
+          <Link href="/admin/dashboard" className="flex items-center gap-2.5 shrink-0">
+            <div className="relative w-9 h-9 rounded-full overflow-hidden bg-white border border-[var(--outline-variant)] shrink-0">
+              <Image
+                src="/images/khelna-bazar-logo.png"
+                alt="KhelnaBazar logo"
+                fill
+                className="object-cover"
+                sizes="36px"
+              />
+            </div>
+            <span className="font-headline font-bold text-lg text-[var(--primary)]">
+              KhelnaBazar
+            </span>
+          </Link>
+
+          <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] px-2.5 py-1 text-xs font-semibold shrink-0">
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Storefront CMS</span>
           </span>
-        </Link>
-        <div className="flex items-center gap-2">
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <ThemeToggle />
           <Link
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="p-2 text-stone-300 hover:text-white rounded-xl focus:outline-none"
-            title="View Storefront"
+            className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 rounded-full bg-[var(--surface-container-lowest)] text-[var(--text-primary)] border border-[var(--outline-variant)] px-3 sm:px-4 text-xs sm:text-sm font-semibold hover:bg-[var(--surface-container-low)] transition-colors duration-[120ms]"
           >
-            <Store className="w-5 h-5 text-amber-400" />
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">View storefront</span>
+            <span className="sm:hidden">Store</span>
           </Link>
-          <ThemeToggle />
         </div>
       </header>
 
-      {/* Spacious Sidebar Navigation */}
-      <aside
-        data-testid="admin-sidebar"
-        className={`fixed inset-y-0 left-0 z-50 w-72 bg-stone-900 text-stone-100 p-6 flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 lg:static lg:min-h-screen border-r border-stone-800 shrink-0 ${
-          isSidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:translate-x-0"
-        }`}
-      >
-        <div className="space-y-7">
-          {/* Brand Header */}
-          <div className="flex items-center justify-between pb-5 border-b border-stone-800">
-            <Link href="/admin/dashboard" className="flex items-center gap-3.5 group">
-              <div className="relative w-11 h-11 rounded-2xl overflow-hidden bg-white p-1 border-2 border-[var(--primary)]/40 shadow-md shrink-0">
-                <Image
-                  src="/images/khelna-bazar-logo.png"
-                  alt="Khelna Bazar"
-                  fill
-                  className="object-contain p-0.5"
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-heading font-black text-lg text-white tracking-tight leading-none">
-                  KHELNA <span className="text-[var(--primary)]">BAZAR</span>
-                </span>
-                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mt-1">
-                  Management Console
-                </span>
-              </div>
-            </Link>
+      {/* Main Responsive Workspace (Max-Width 1280px 12-Col Grid) */}
+      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 lg:pb-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start kb-animate">
+        {/* Desktop Left Navigation Card & Mobile Drawer */}
+        {isSidebarOpen && (
+          <div
+            className="fixed inset-0 z-50 bg-black/50 lg:hidden"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
+
+        <aside
+          data-testid="admin-sidebar"
+          className={`${
+            isSidebarOpen
+              ? "fixed inset-y-0 left-0 z-50 w-72 overflow-y-auto p-4 shadow-xl"
+              : "hidden lg:flex lg:col-span-3"
+          } flex-col gap-3 rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-4 lg:sticky lg:top-24`}
+        >
+          {/* Profile Summary */}
+          <div className="flex items-center justify-between px-2 pb-3 border-b border-[var(--surface-container)]">
+            <div className="min-w-0">
+              <p className="font-semibold text-sm text-[var(--text-primary)] truncate">
+                {user?.name || "Store Manager"}
+              </p>
+              <p className="text-xs text-[var(--text-muted)] truncate">
+                {userRole.replace(/_/g, " ")} · Dhaka
+              </p>
+            </div>
             <button
+              type="button"
               onClick={() => setIsSidebarOpen(false)}
-              className="lg:hidden p-1.5 text-stone-400 hover:text-white rounded-lg cursor-pointer"
+              className="lg:hidden p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--primary)] cursor-pointer"
               aria-label="Close sidebar"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* User Profile Card */}
-          <div className="p-4 rounded-2xl bg-stone-800/80 border border-stone-700/80 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[var(--primary)] flex items-center justify-center font-black text-sm text-white shadow-xs shrink-0">
-              {user?.name?.[0] || user?.email?.[0] || "A"}
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="text-xs font-bold text-white block truncate">
-                {user?.name || "Administrator"}
-              </span>
-              <span className="text-[11px] font-semibold text-stone-400 block truncate">
-                {user?.email || "Admin Console"}
-              </span>
-              <span
-                className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border ${
-                  isSuperAdmin
-                    ? "bg-purple-500/20 text-purple-400 border-purple-500/30"
-                    : isAdminOrSuper
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                    : "bg-blue-500/15 text-blue-400 border-blue-500/30"
-                }`}
-              >
-                {userRole} ACCESS
-              </span>
-            </div>
-          </div>
-
-          {/* Navigation Links */}
-          <nav aria-label="Admin Navigation" className="space-y-1.5">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400 px-3 block mb-2">
-              Store Management
-            </span>
-            {baseNavItems.map((item) => {
+          {/* Navigation Buttons */}
+          <nav aria-label="Admin Navigation" className="flex flex-col gap-1">
+            {navItems.map((item) => {
               const active = isItemActive(item.href, item.exact);
               const Icon = item.icon;
               return (
@@ -186,54 +176,80 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   key={item.href}
                   href={item.href}
                   onClick={() => setIsSidebarOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center gap-3 w-full rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors duration-[120ms] ${
                     active
-                      ? "bg-[var(--primary)] text-white shadow-md shadow-[var(--primary)]/20"
-                      : "text-stone-300 hover:text-white hover:bg-stone-800/80"
+                      ? "bg-[var(--primary)] text-[var(--on-primary)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--surface-container-low)]"
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${active ? "text-white" : "text-stone-400"}`} />
-                  <span>{item.label}</span>
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
                 </Link>
               );
             })}
           </nav>
-        </div>
 
-        {/* Bottom Navigation Actions */}
-        <div className="pt-6 border-t border-stone-800 space-y-2.5">
-          <Link
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full flex items-center justify-between px-4 py-2.5 rounded-2xl bg-stone-800 border border-stone-700 text-xs font-bold text-stone-300 hover:text-white hover:border-stone-600 transition-colors"
-          >
-            <div className="flex items-center gap-2.5">
-              <Store className="w-4 h-4 text-amber-400" />
-              <span>View Storefront</span>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
-          </Link>
-
-          <div className="flex items-center justify-between px-4 py-2 rounded-2xl bg-stone-800 border border-stone-700 text-xs font-bold text-stone-300">
-            <span>Theme Mode</span>
-            <ThemeToggle showDropdown />
+          {/* Sign Out */}
+          <div className="pt-3 border-t border-[var(--surface-container)] mt-1">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center gap-2.5 w-full rounded-lg px-3 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger-subtle)] transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Sign out</span>
+            </button>
           </div>
+        </aside>
 
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-stone-400 hover:text-rose-400 hover:bg-rose-950/20 transition-colors cursor-pointer"
+        {/* Main CMS Content Area */}
+        <main className="lg:col-span-9 min-w-0 w-full space-y-6">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Sticky Bottom Admin Navigation */}
+      <nav
+        aria-label="Mobile Admin Navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--surface-container-lowest)] border-t border-[var(--outline-variant)] px-4 py-2 flex items-center justify-around"
+      >
+        <Link
+          href="/"
+          className="flex flex-col items-center gap-0.5 text-[var(--text-muted)] hover:text-[var(--primary)]"
+        >
+          <Store className="w-5 h-5" aria-hidden="true" />
+          <span className="text-xs font-semibold">Store</span>
+        </Link>
+        <Link
+          href="/admin/dashboard"
+          className={`flex flex-col items-center gap-0.5 ${
+            pathname === "/admin/dashboard" ? "text-[var(--primary)] font-semibold" : "text-[var(--text-muted)]"
+          }`}
+        >
+          <LayoutDashboard className="w-5 h-5" aria-hidden="true" />
+          <span className="text-xs font-semibold">CMS</span>
+        </Link>
+        <Link
+          href="/admin/orders"
+          className={`flex flex-col items-center gap-0.5 ${
+            pathname.startsWith("/admin/orders") ? "text-[var(--primary)] font-semibold" : "text-[var(--text-muted)]"
+          }`}
+        >
+          <ShoppingBag className="w-5 h-5" aria-hidden="true" />
+          <span className="text-xs font-semibold">Orders</span>
+        </Link>
+        {isAdminOrSuper && (
+          <Link
+            href="/admin/products"
+            className={`flex flex-col items-center gap-0.5 ${
+              pathname.startsWith("/admin/products") ? "text-[var(--primary)] font-semibold" : "text-[var(--text-muted)]"
+            }`}
           >
-            <LogOut className="w-4 h-4" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Admin Page Content */}
-      <main className="flex-1 min-w-0 p-6 sm:p-8 lg:p-10 w-full max-w-[1600px] mx-auto space-y-8">
-        {children}
-      </main>
+            <Package className="w-5 h-5" aria-hidden="true" />
+            <span className="text-xs font-semibold">Catalog</span>
+          </Link>
+        )}
+      </nav>
     </div>
   );
 }

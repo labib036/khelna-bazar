@@ -134,8 +134,8 @@ function RegisterForm() {
         <div
           className="hidden md:flex flex-col justify-between p-10 text-white relative overflow-hidden"
           style={{
-            background: "linear-gradient(135deg, #AE0012 0%, #D71921 55%, #FCB812 100%)",
-            backgroundColor: "#D71921",
+            background: "linear-gradient(135deg, #95002A 0%, #BE123C 70%, #006C4E 135%)",
+            backgroundColor: "#95002A",
           }}
         >
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.2),transparent_70%)] pointer-events-none" />
@@ -328,10 +328,10 @@ function RegisterForm() {
             <Button
               type="submit"
               disabled={isLoading}
-              variant="pill-primary"
+              variant="primary"
               size="lg"
               isLoading={isLoading}
-              className="w-full text-xs font-black shadow-[0_4px_0_#93000E] active:translate-y-[2px] active:shadow-[0_2px_0_#93000E] h-11 mt-2"
+              className="w-full text-sm h-11 mt-2"
             >
               <span>Create Account</span>
               <ArrowRight className="w-4 h-4 ml-1" />

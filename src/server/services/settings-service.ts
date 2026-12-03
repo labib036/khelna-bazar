@@ -3,11 +3,11 @@ import { cachedData, invalidateCacheTag } from "@/lib/cache";
 import { StoreSettings, PublicStoreSettings } from "@/types/store";
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
-  storeName: "Khelna Bazar",
-  legalName: "Khelna Bazar",
+  storeName: "KhelnaBazar",
+  legalName: "KhelnaBazar.com.bd",
   hotline: process.env.STORE_HOTLINE || "01712-039707",
-  supportEmail: process.env.STORE_EMAIL || "",
-  address: process.env.STORE_ADDRESS || "",
+  supportEmail: process.env.STORE_EMAIL || "support@khelnabazar.com.bd",
+  address: process.env.STORE_ADDRESS || "House 14, Road 6, Dhanmondi, Dhaka 1205",
   tradeLicense: process.env.STORE_TRADE_LICENSE || "",
   binNumber: process.env.STORE_BIN || "",
   tinNumber: process.env.STORE_TIN || "",
@@ -17,8 +17,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   freeShippingThreshold: null,
   giftWrapFee: null,
   shippingConfigured: false,
-  announcementText: "Welcome to Khelna Bazar — Quality toys for play, learning, and thoughtful gifting.",
-  announcementActive: false,
+  announcementText: "100% Non-Toxic & Age-Checked Toys · Same-Day Delivery in Dhaka · bKash · Nagad · Cash on Delivery",
+  announcementActive: true,
   enableCod: true,
   enableBkash: true,
   enableNagad: true,
@@ -29,6 +29,22 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   instagramUrl: "",
   youtubeUrl: "",
   tiktokUrl: "",
+  heroBadge: "Parent-Approved · Safe & Genuine Brands",
+  heroTitle: "Playtime kids love, safety parents trust.",
+  heroSubtitle:
+    "Discover authentic LEGO sets, Hot Wheels tracks, Montessori wooden blocks, and plush companions—curated by age with fast delivery across Dhaka and Bangladesh.",
+  heroPrimaryCta: "Explore all toys",
+  heroSecondaryCta: "Parent safety picks",
+  heroImage: "/images/stitch/hero-toys.jpg",
+  heroShowAgePills: true,
+  footerBio:
+    "Bangladesh's parent-trusted online toy store—delivering safe, non-toxic, and age-appropriate toys to families across all 64 districts.",
+  dhakaHubName: "BD · Dhaka Hub",
+  dhakaHubAddress: "House 14, Road 6, Dhanmondi, Dhaka 1205",
+  dhakaHubPhone: "+880 1712-039707",
+  chattogramHubName: "BD · Chattogram Hub",
+  chattogramHubAddress: "42 Nasirabad Housing Society, Chattogram 4209",
+  chattogramHubEmail: "support@khelnabazar.com.bd",
 };
 
 const SETTINGS_KEY = "store_general_settings";
@@ -95,6 +111,24 @@ export async function getPublicStoreSettings(): Promise<PublicStoreSettings> {
     bkashMerchantNumber: full.bkashMerchantNumber,
     nagadMerchantNumber: full.nagadMerchantNumber,
     maintenanceMode: full.maintenanceMode,
+    facebookUrl: full.facebookUrl,
+    instagramUrl: full.instagramUrl,
+    youtubeUrl: full.youtubeUrl,
+    tiktokUrl: full.tiktokUrl,
+    heroBadge: full.heroBadge,
+    heroTitle: full.heroTitle,
+    heroSubtitle: full.heroSubtitle,
+    heroPrimaryCta: full.heroPrimaryCta,
+    heroSecondaryCta: full.heroSecondaryCta,
+    heroImage: full.heroImage,
+    heroShowAgePills: full.heroShowAgePills,
+    footerBio: full.footerBio,
+    dhakaHubName: full.dhakaHubName,
+    dhakaHubAddress: full.dhakaHubAddress,
+    dhakaHubPhone: full.dhakaHubPhone,
+    chattogramHubName: full.chattogramHubName,
+    chattogramHubAddress: full.chattogramHubAddress,
+    chattogramHubEmail: full.chattogramHubEmail,
   };
 }
 

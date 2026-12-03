@@ -255,7 +255,7 @@ export function ProductDetailView({
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] text-xs font-black shadow-xs uppercase tracking-wider">
                 <ShieldCheck className="w-3.5 h-3.5 text-[var(--primary)]" /> Inspect At Delivery
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent)] text-white text-xs font-black shadow-xs uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold shadow-xs uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" /> Age {ageYears}
               </span>
             </div>

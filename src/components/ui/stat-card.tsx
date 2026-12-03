@@ -28,14 +28,13 @@ export function StatCard({
   const isPositive = change !== undefined ? change >= 0 : null;
 
   const variantStyles = {
-    default: "bg-[var(--surface)] border-[var(--border)] shadow-xs",
-    peach: "bg-[var(--surface-container-low)] border-[var(--primary)]/20 shadow-xs",
-    sun: "bg-[var(--surface-sun)] border-[var(--secondary-container)]/30 shadow-xs",
-    mint: "bg-[var(--surface-mint)] border-[var(--success)]/20 shadow-xs",
-    sky: "bg-[var(--surface-sky)] border-[var(--accent)]/20 shadow-xs",
+    default: "bg-[var(--surface-container-lowest)] border-[var(--outline-variant)]",
+    peach: "bg-[var(--surface-container-lowest)] border-[var(--outline-variant)]",
+    sun: "bg-[var(--surface-container-lowest)] border-[var(--outline-variant)]",
+    mint: "bg-[var(--surface-container-lowest)] border-[var(--outline-variant)]",
+    sky: "bg-[var(--surface-container-lowest)] border-[var(--outline-variant)]",
   };
 
-  // Generate SVG path for mini sparkline
   const generateSparkline = (data: number[]) => {
     if (!data || data.length < 2) return null;
     const min = Math.min(...data);
@@ -44,15 +43,13 @@ export function StatCard({
     const width = 80;
     const height = 28;
 
-    const points = data
+    return data
       .map((val, idx) => {
         const x = (idx / (data.length - 1)) * width;
         const y = height - ((val - min) / range) * (height - 4) - 2;
         return `${x},${y}`;
       })
       .join(" ");
-
-    return points;
   };
 
   const sparklinePoints = sparklineData ? generateSparkline(sparklineData) : null;
@@ -60,17 +57,17 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "p-5 rounded-3xl border transition-all duration-200 space-y-3.5 card-sensory-lift",
+        "p-4 sm:p-5 rounded-xl border transition-colors duration-[120ms] flex flex-col justify-between gap-2 h-full",
         variantStyles[variant],
         className
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[var(--text-muted)]">
           {title}
         </span>
         {icon && (
-          <div className="p-2.5 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] shadow-xs">
+          <div className="p-2 rounded-full bg-[var(--surface-container-low)] text-[var(--primary)]">
             {icon}
           </div>
         )}
@@ -78,27 +75,29 @@ export function StatCard({
 
       <div className="flex items-baseline justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-2xl sm:text-3xl font-black font-heading tracking-tight text-[var(--text-primary)] tabular-nums">
-            {prefix && <span className="text-xl font-bold mr-0.5">{prefix}</span>}
+          <div className="text-2xl font-bold font-heading tracking-tight text-[var(--text-primary)] tabular-nums">
+            {prefix && <span className="text-lg font-semibold mr-0.5">{prefix}</span>}
             {value}
           </div>
 
-          {change !== undefined && (
+          {change !== undefined ? (
             <div className="flex items-center gap-1.5 text-xs">
               <span
                 className={cn(
-                  "inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-bold tabular-nums text-[11px]",
-                  isPositive
-                    ? "bg-[var(--success-subtle)] text-[var(--success)]"
-                    : "bg-[var(--danger-subtle)] text-[var(--danger)]"
+                  "inline-flex items-center gap-0.5 font-semibold tabular-nums text-xs",
+                  isPositive ? "text-[var(--secondary)]" : "text-[var(--primary)]"
                 )}
               >
                 {isPositive ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
                 {isPositive ? `+${change}%` : `${change}%`}
               </span>
-              <span className="text-[var(--text-muted)] text-[11px] truncate">{changeLabel}</span>
+              <span className="text-[var(--text-muted)] truncate">{changeLabel}</span>
             </div>
-          )}
+          ) : changeLabel ? (
+            <span className="text-xs font-semibold text-[var(--secondary)] block truncate">
+              {changeLabel}
+            </span>
+          ) : null}
         </div>
 
         {sparklinePoints && (

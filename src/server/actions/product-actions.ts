@@ -28,6 +28,8 @@ const ProductInputSchema = z.object({
   material: z.string().optional().nullable(),
   batteryInfo: z.string().optional().nullable(),
   certifications: z.array(z.string()).default([]),
+  isFeatured: z.boolean().optional(),
+  isDeal: z.boolean().optional(),
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("DRAFT"),
 });
 
@@ -140,6 +142,8 @@ export async function saveProduct(input: ProductInput) {
             material: data.material || null,
             batteryInfo: data.batteryInfo || null,
             certifications: data.certifications,
+            ...(data.isFeatured !== undefined ? { isFeatured: data.isFeatured } : {}),
+            ...(data.isDeal !== undefined ? { isDeal: data.isDeal } : {}),
             brandId: brand.id,
             categories: {
               set: [{ id: category.id }],
@@ -250,6 +254,8 @@ export async function saveProduct(input: ProductInput) {
             material: data.material || null,
             batteryInfo: data.batteryInfo || null,
             certifications: data.certifications,
+            ...(data.isFeatured !== undefined ? { isFeatured: data.isFeatured } : {}),
+            ...(data.isDeal !== undefined ? { isDeal: data.isDeal } : {}),
             brandId: brand.id,
             categories: {
               connect: [{ id: category.id }],

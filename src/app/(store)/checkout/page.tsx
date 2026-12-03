@@ -629,7 +629,7 @@ export default function CheckoutPage() {
                       <div className="flex items-center gap-2">
                         <div
                           className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                            deliveryZone === "inside_dhaka" ? "bg-[var(--primary)] text-white" : "bg-[var(--border)]"
+                            deliveryZone === "inside_dhaka" ? "bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--border)]"
                           }`}
                         >
                           {deliveryZone === "inside_dhaka" && <Check className="w-3.5 h-3.5" />}
@@ -662,7 +662,7 @@ export default function CheckoutPage() {
                       <div className="flex items-center gap-2">
                         <div
                           className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                            deliveryZone === "outside_dhaka" ? "bg-[var(--primary)] text-white" : "bg-[var(--border)]"
+                            deliveryZone === "outside_dhaka" ? "bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--border)]"
                           }`}
                         >
                           {deliveryZone === "outside_dhaka" && <Check className="w-3.5 h-3.5" />}
@@ -732,7 +732,7 @@ export default function CheckoutPage() {
                     <div className="flex items-center gap-3">
                       <div
                         className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                          paymentMethod === "CASH_ON_DELIVERY" ? "bg-[var(--primary)] text-white" : "bg-[var(--border)]"
+                          paymentMethod === "CASH_ON_DELIVERY" ? "bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--border)]"
                         }`}
                       >
                         {paymentMethod === "CASH_ON_DELIVERY" && <Check className="w-3.5 h-3.5" />}
@@ -766,7 +766,7 @@ export default function CheckoutPage() {
                       <div className="flex items-center gap-3">
                         <div
                           className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                            paymentMethod === "BKASH" ? "bg-[var(--primary)] text-white" : "bg-[var(--border)]"
+                            paymentMethod === "BKASH" ? "bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--border)]"
                           }`}
                         >
                           {paymentMethod === "BKASH" && <Check className="w-3.5 h-3.5" />}
@@ -805,7 +805,7 @@ export default function CheckoutPage() {
                               navigator.clipboard.writeText("01712039707");
                               toast.success(isBn ? "বিকাশ নম্বর কপি করা হয়েছে!" : "bKash number 01712039707 copied!");
                             }}
-                            className="px-2.5 py-1 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] text-xs font-bold hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] text-xs font-bold hover:bg-[var(--primary)] hover:text-[var(--on-primary)] transition-colors flex items-center gap-1 cursor-pointer"
                           >
                             <Copy className="w-3 h-3" />
                             <span>{isBn ? "কপি" : "Copy"}</span>
@@ -851,7 +851,7 @@ export default function CheckoutPage() {
                       <div className="flex items-center gap-3">
                         <div
                           className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                            paymentMethod === "NAGAD" ? "bg-[var(--primary)] text-white" : "bg-[var(--border)]"
+                            paymentMethod === "NAGAD" ? "bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--border)]"
                           }`}
                         >
                           {paymentMethod === "NAGAD" && <Check className="w-3.5 h-3.5" />}
@@ -890,7 +890,7 @@ export default function CheckoutPage() {
                               navigator.clipboard.writeText("01712039707");
                               toast.success(isBn ? "নগদ নম্বর কপি করা হয়েছে!" : "Nagad number 01712039707 copied!");
                             }}
-                            className="px-2.5 py-1 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] text-xs font-bold hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] text-xs font-bold hover:bg-[var(--primary)] hover:text-[var(--on-primary)] transition-colors flex items-center gap-1 cursor-pointer"
                           >
                             <Copy className="w-3 h-3" />
                             <span>{isBn ? "কপি" : "Copy"}</span>

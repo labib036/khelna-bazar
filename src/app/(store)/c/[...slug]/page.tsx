@@ -58,10 +58,10 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   return (
     <ProductListing
       initialProducts={products}
-      title={isAll ? "All Toys & Games" : category?.name || "Toys Collection"}
+      title={isAll ? "Toy catalog by age & safety" : category?.name || "Toys Collection"}
       description={
         isAll
-          ? "Browse our full collection of safe, engaging, and creative toys with nationwide Cash on Delivery."
+          ? "Filter by your child's age, learning goal, or budget in BDT"
           : (category?.description || undefined)
       }
       categorySlug={currentSlug}

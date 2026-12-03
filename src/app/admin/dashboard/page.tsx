@@ -1,24 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { formatPrice } from "@/lib/utils";
+import { formatProductAgeLabel } from "@/lib/age-filters";
 import { Button } from "@/components/ui/button";
-import {
-  TrendingUp,
-  ShoppingBag,
-  Truck,
-  AlertCircle,
-  CheckCircle2,
-  ArrowRight,
-  Plus,
-  RefreshCw,
-  PhoneCall,
-  Loader2,
-  Package,
-} from "lucide-react";
-import { toast } from "sonner";
 import {
   getAdminKPIsAction,
   getAdminOrdersAction,
@@ -26,16 +14,42 @@ import {
   updateCodStatus,
 } from "@/server/actions/order-actions";
 import { getAdminProducts } from "@/server/actions/product-actions";
-import { StoreOrder, ToyProduct } from "@/types/store";
+import { getCategoriesAction, saveCategoryAction } from "@/server/actions/category-actions";
+import { getSettingsAction, getPublicSettingsAction, saveSettings } from "@/server/actions/settings-actions";
+import type { StoreOrder, ToyProduct, StoreSettings } from "@/types/store";
+import {
+  Globe,
+  Package,
+  FolderTree,
+  Dock,
+  Upload,
+  Plus,
+  RefreshCw,
+  PhoneCall,
+  Loader2,
+  CheckCircle2,
+  ArrowRight,
+  AlertTriangle,
+} from "lucide-react";
+import { toast } from "sonner";
+
+type CmsTab = "hero" | "products" | "categories" | "footer";
 
 export default function AdminDashboardPage() {
   const { data: session } = useSession();
   const userRole = session?.user?.role;
   const isAdminOrSuper = userRole === "ADMIN" || userRole === "SUPER_ADMIN";
-  const [period, setPeriod] = useState<"7d" | "30d" | "all">("30d");
+
+  const [activeTab, setActiveTab] = useState<CmsTab>("hero");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [isPublishing, startPublishTransition] = useTransition();
+  const [publishNotice, setPublishNotice] = useState(false);
+
+  // Operational state
   const [orders, setOrders] = useState<StoreOrder[]>([]);
+  const [products, setProducts] = useState<ToyProduct[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
   const [kpis, setKpis] = useState({
     totalOrders: 0,
     grossSales: 0,
@@ -43,29 +57,59 @@ export default function AdminDashboardPage() {
     pendingCashInTransit: 0,
     pendingOrdersCount: 0,
   });
-  const [lowStockProducts, setLowStockProducts] = useState<ToyProduct[]>([]);
+
+  // Hero & Footer CMS editable state (synced with Turso StoreSettings)
+  const [heroBadge, setHeroBadge] = useState("Parent-Approved · Safe & Genuine Brands");
+  const [heroTitle, setHeroTitle] = useState("Playtime kids love, safety parents trust.");
+  const [heroSubtitle, setHeroSubtitle] = useState(
+    "Discover authentic LEGO sets, Hot Wheels tracks, Montessori wooden blocks, and plush companions—curated by age with fast delivery across Dhaka and Bangladesh."
+  );
+  const [heroPrimaryCta, setHeroPrimaryCta] = useState("Explore all toys");
+  const [heroShowAgePills, setHeroShowAgePills] = useState(true);
+  const [heroImage, setHeroImage] = useState("/images/stitch/hero-toys.jpg");
+
+  const [footerBio, setFooterBio] = useState(
+    "Bangladesh's parent-trusted online toy store—delivering safe, non-toxic, and age-appropriate toys to families across all 64 districts."
+  );
+  const [dhakaHubAddress, setDhakaHubAddress] = useState("House 14, Road 6, Dhanmondi, Dhaka 1205");
+  const [dhakaHubPhone, setDhakaHubPhone] = useState("+880 1712-039707");
+  const [chattogramHubAddress, setChattogramHubAddress] = useState(
+    "42 Nasirabad Housing Society, Chattogram 4209"
+  );
+  const [chattogramHubEmail, setChattogramHubEmail] = useState("support@khelnabazar.com.bd");
 
   const loadDashboardData = async () => {
     try {
-      const [kpiRes, ordersRes, productsRes] = await Promise.all([
+      const [kpiRes, ordersRes, productsRes, catsRes, settingsRes] = await Promise.all([
         getAdminKPIsAction(),
-        getAdminOrdersAction({ limit: 10 }),
+        getAdminOrdersAction({ limit: 8 }),
         getAdminProducts(),
+        getCategoriesAction(),
+        isAdminOrSuper ? getSettingsAction() : getPublicSettingsAction(),
       ]);
 
-      if (kpiRes.success && kpiRes.kpis) {
-        setKpis(kpiRes.kpis);
-      }
-      if (ordersRes.success && ordersRes.orders) {
-        setOrders(ordersRes.orders);
-      }
-      if (productsRes.products) {
-        const lowStock = productsRes.products.filter((p) => p.stock <= 5);
-        setLowStockProducts(lowStock);
+      if (kpiRes.success && kpiRes.kpis) setKpis(kpiRes.kpis);
+      if (ordersRes.success && ordersRes.orders) setOrders(ordersRes.orders);
+      if (productsRes.products) setProducts(productsRes.products);
+      if (catsRes.success && catsRes.categories) setCategories(catsRes.categories);
+
+      const s = (settingsRes as { settings?: Partial<StoreSettings> }).settings;
+      if (s) {
+        if (s.heroBadge) setHeroBadge(s.heroBadge);
+        if (s.heroTitle) setHeroTitle(s.heroTitle);
+        if (s.heroSubtitle) setHeroSubtitle(s.heroSubtitle);
+        if (s.heroPrimaryCta) setHeroPrimaryCta(s.heroPrimaryCta);
+        if (typeof s.heroShowAgePills === "boolean") setHeroShowAgePills(s.heroShowAgePills);
+        if (s.heroImage) setHeroImage(s.heroImage);
+        if (s.footerBio) setFooterBio(s.footerBio);
+        if (s.dhakaHubAddress) setDhakaHubAddress(s.dhakaHubAddress);
+        if (s.dhakaHubPhone) setDhakaHubPhone(s.dhakaHubPhone);
+        if (s.chattogramHubAddress) setChattogramHubAddress(s.chattogramHubAddress);
+        if (s.chattogramHubEmail) setChattogramHubEmail(s.chattogramHubEmail);
       }
     } catch (err: any) {
-      console.error("Failed to load dashboard data:", err);
-      toast.error("Could not load dashboard data.");
+      console.error("Failed to load admin dashboard:", err);
+      toast.error("Could not load dashboard metrics.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -74,398 +118,433 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+  }, [isAdminOrSuper]);
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await loadDashboardData();
-    toast.success("Dashboard data refreshed.");
+  const handlePublishChanges = () => {
+    if (!isAdminOrSuper) {
+      toast.error("Only Admin accounts can publish storefront CMS changes.");
+      return;
+    }
+
+    startPublishTransition(async () => {
+      const res = await saveSettings({
+        heroBadge: heroBadge.trim(),
+        heroTitle: heroTitle.trim(),
+        heroSubtitle: heroSubtitle.trim(),
+        heroPrimaryCta: heroPrimaryCta.trim(),
+        heroShowAgePills,
+        heroImage: heroImage.trim() || "/images/stitch/hero-toys.jpg",
+        footerBio: footerBio.trim(),
+        dhakaHubAddress: dhakaHubAddress.trim(),
+        dhakaHubPhone: dhakaHubPhone.trim(),
+        chattogramHubAddress: chattogramHubAddress.trim(),
+        chattogramHubEmail: chattogramHubEmail.trim(),
+      });
+
+      if (res.success) {
+        setPublishNotice(true);
+        setTimeout(() => setPublishNotice(false), 2600);
+        toast.success("Published to live storefront!");
+      } else {
+        toast.error(res.error || "Failed to publish storefront settings.");
+      }
+    });
+  };
+
+  const handleToggleFeaturedCategory = async (cat: any) => {
+    if (!isAdminOrSuper) return;
+    const res = await saveCategoryAction({
+      id: cat.id,
+      name: cat.name,
+      slug: cat.slug,
+      description: cat.description || null,
+      sortOrder: cat.sortOrder || 0,
+      isFeatured: !cat.isFeatured,
+    });
+    if (res.success) {
+      setCategories((prev) =>
+        prev.map((c) => (c.id === cat.id ? { ...c, isFeatured: !cat.isFeatured } : c))
+      );
+      toast.success(`Updated "${cat.name}" storefront visibility.`);
+    } else {
+      toast.error(res.error || "Could not update category.");
+    }
   };
 
   const handleQuickConfirm = async (orderId: string) => {
-    try {
-      const res = await updateOrderStatus(orderId, "CONFIRMED");
-      if (!res.success) {
-        toast.error(res.error || "Failed to confirm order.");
-        return;
-      }
-      toast.success(`Order confirmed! Moved to packing queue.`);
+    const res = await updateOrderStatus(orderId, "CONFIRMED");
+    if (res.success) {
+      toast.success("Order confirmed and moved to packing.");
       loadDashboardData();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to confirm order.");
+    } else {
+      toast.error(res.error || "Failed to confirm order.");
     }
   };
 
   const handleQuickReconcile = async (orderId: string, amount: number) => {
-    try {
-      const res = await updateCodStatus(orderId, "COLLECTED", amount);
-      if (!res.success) {
-        toast.error(res.error || "Failed to reconcile cash.");
-        return;
-      }
-      toast.success(`Cash of ৳${amount} reconciled! Revenue recorded.`);
+    const res = await updateCodStatus(orderId, "COLLECTED", amount);
+    if (res.success) {
+      toast.success(`Reconciled ৳${amount.toLocaleString()} COD cash.`);
       loadDashboardData();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to reconcile cash.");
+    } else {
+      toast.error(res.error || "Failed to reconcile COD cash.");
     }
   };
 
+  const lowStockProducts = products.filter((p) => p.stock <= 5);
   const pendingOrders = orders.filter((o) => o.status === "PENDING_CONFIRMATION");
   const firstPending = pendingOrders[0];
 
-  const inTransitOrders = orders.filter(
-    (o) => o.status === "SHIPPED" || o.status === "OUT_FOR_DELIVERY"
-  );
-  const inTransitTotal = inTransitOrders.reduce((sum, o) => sum + o.total, 0);
-
-  const collectedOrders = orders.filter(
-    (o) => o.status === "DELIVERED" && o.codStatus === "COLLECTED"
-  );
-  const collectedTotal = collectedOrders.reduce((sum, o) => sum + o.total, 0);
-
-  const readyForDispatchOrders = orders.filter(
-    (o) => o.status === "CONFIRMED" || o.status === "PROCESSING"
-  );
-  const readyTotal = readyForDispatchOrders.reduce((sum, o) => sum + o.total, 0);
+  const cmsTabs: Array<{ id: CmsTab; label: string; mobileLabel: string; icon: any }> = [
+    { id: "hero", label: "Overview & Hero", mobileLabel: "Hero", icon: Globe },
+    { id: "products", label: "Products & Stock", mobileLabel: "Products", icon: Package },
+    { id: "categories", label: "Categories & Ages", mobileLabel: "Categories", icon: FolderTree },
+    { id: "footer", label: "Footer & Hubs", mobileLabel: "Footer", icon: Dock },
+  ];
 
   return (
-    <div className="space-y-8">
-        {/* Top Header & Fast Filter */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E8E2DE] dark:border-[#2E303E]">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-pulse"></span>
-              <span className="text-xs font-bold text-[#DC012B] uppercase tracking-wider">
-                Real-Time Operations
-              </span>
-            </div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-black text-[#18191F] dark:text-white mt-1">
-              Store &amp; COD Revenue Dashboard
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Live orders, courier dispatch, and Cash on Delivery cash reconciliation.
-            </p>
-          </div>
+    <div className="space-y-6">
+      {/* Action Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-headline text-2xl sm:text-[28px] font-bold text-[var(--text-primary)]">
+            Storefront CMS &amp; Operations
+          </h1>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
+            Live Turso inventory, COD dispatch metrics, and storefront hero editor
+          </p>
+        </div>
 
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="text-xs font-bold flex items-center gap-1.5"
+        <div className="flex flex-wrap items-center gap-2">
+          {publishNotice && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] px-3 py-1.5 text-xs font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Published to live storefront!
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setRefreshing(true);
+              loadDashboardData();
+            }}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 h-9 rounded-full bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary)] cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+
+          {isAdminOrSuper && (
+            <button
+              type="button"
+              onClick={handlePublishChanges}
+              disabled={isPublishing}
+              className="inline-flex items-center justify-center gap-2 h-9 sm:h-10 rounded-full bg-[var(--primary)] text-[var(--on-primary)] px-4 sm:px-5 text-xs sm:text-sm font-semibold hover:bg-[var(--primary-container)] transition-colors cursor-pointer disabled:opacity-60"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
-            </Button>
-
-            {isAdminOrSuper && (
-              <Link href="/admin/products">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="bg-[#DC012B] hover:bg-[#B80023] text-white text-xs font-bold shadow-sm flex items-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add New Toy</span>
-                </Button>
-              </Link>
-            )}
-
-            <div className="flex rounded-xl bg-white dark:bg-[#1B1C24] border border-[#E8E2DE] dark:border-[#2E303E] p-1 text-xs font-bold shadow-xs">
-              <button
-                onClick={() => setPeriod("7d")}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                  period === "7d"
-                    ? "bg-[#DC012B] text-white"
-                    : "text-slate-600 dark:text-slate-300 hover:text-[#DC012B]"
-                }`}
-              >
-                7 Days
-              </button>
-              <button
-                onClick={() => setPeriod("30d")}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                  period === "30d"
-                    ? "bg-[#DC012B] text-white"
-                    : "text-slate-600 dark:text-slate-300 hover:text-[#DC012B]"
-                }`}
-              >
-                30 Days
-              </button>
-              <button
-                onClick={() => setPeriod("all")}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                  period === "all"
-                    ? "bg-[#DC012B] text-white"
-                    : "text-slate-600 dark:text-slate-300 hover:text-[#DC012B]"
-                }`}
-              >
-                All Time
-              </button>
-            </div>
-          </div>
+              {isPublishing ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{isPublishing ? "Publishing..." : "Publish changes"}</span>
+            </button>
+          )}
         </div>
+      </div>
 
-        {/* 4 Spacious KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* Gross Sales */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#1B1C24] border border-[#E8E2DE] dark:border-[#2E303E] shadow-sm space-y-3 transition-all hover:shadow-md">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-              <span>Gross Sales (COD &amp; MFS)</span>
-              <div className="p-2.5 rounded-2xl bg-[#FFF0F2] dark:bg-[#3D000B] text-[#DC012B]">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-[#18191F] dark:text-white tracking-tight">
-              {formatPrice(kpis.grossSales)}
-            </div>
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-              <span className="font-bold text-[#10B981] bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
-                Live Data
-              </span>
-              <span className="text-slate-400">from database</span>
-            </div>
-          </div>
+      {/* KPI Summary Strip (4 Cards matching Stitch Admin CMS) */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+        <article className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-4 flex flex-col justify-between gap-1 h-full">
+          <span className="text-xs font-semibold text-[var(--text-muted)]">Total Orders</span>
+          <p className="font-headline text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+            {kpis.totalOrders}
+          </p>
+          <span className="text-xs font-semibold text-[var(--secondary)]">
+            {kpis.pendingOrdersCount} pending confirm
+          </span>
+        </article>
 
-          {/* Cash Reconciled */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#1B1C24] border border-[#E8E2DE] dark:border-[#2E303E] shadow-sm space-y-3 transition-all hover:shadow-md">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-              <span>Cash Reconciled (In Hand)</span>
-              <div className="p-2.5 rounded-2xl bg-[#ECFDF5] dark:bg-[#064E3B] text-[#10B981]">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-[#10B981] tracking-tight">
-              {formatPrice(kpis.reconciledCash)}
-            </div>
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-              <span className="font-semibold text-slate-500">Collected &amp; Verified</span>
-            </div>
-          </div>
+        <article className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-4 flex flex-col justify-between gap-1 h-full">
+          <span className="text-xs font-semibold text-[var(--text-muted)]">Gross Revenue</span>
+          <p className="font-headline text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+            {formatPrice(kpis.grossSales)}
+          </p>
+          <span className="text-xs font-semibold text-[var(--secondary)]">
+            Reconciled: {formatPrice(kpis.reconciledCash)}
+          </span>
+        </article>
 
-          {/* Pending COD Cash in Transit */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#1B1C24] border border-[#E8E2DE] dark:border-[#2E303E] shadow-sm space-y-3 transition-all hover:shadow-md">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-              <span>Pending Cash in Transit</span>
-              <div className="p-2.5 rounded-2xl bg-[#FFFBEB] dark:bg-[#451A03] text-[#F59E0B]">
-                <Truck className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-[#F59E0B] tracking-tight">
-              {formatPrice(kpis.pendingCashInTransit)}
-            </div>
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-              <span className="font-medium text-amber-600 dark:text-amber-400">
-                Awaiting delivery or collection
-              </span>
-            </div>
-          </div>
+        <article className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-4 flex flex-col justify-between gap-1 h-full">
+          <span className="text-xs font-semibold text-[var(--text-muted)]">Active Toys</span>
+          <p className="font-headline text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+            {products.length}
+          </p>
+          <span className="text-xs font-semibold text-[var(--text-muted)]">
+            {categories.length} categories
+          </span>
+        </article>
 
-          {/* Total Orders Placed */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#1B1C24] border border-[#E8E2DE] dark:border-[#2E303E] shadow-sm space-y-3 transition-all hover:shadow-md">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-              <span>Total Orders Placed</span>
-              <div className="p-2.5 rounded-2xl bg-[#F5F3FF] dark:bg-[#2E1065] text-[#8B5CF6]">
-                <ShoppingBag className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-[#18191F] dark:text-white tracking-tight">
-              {kpis.totalOrders} {kpis.totalOrders === 1 ? "Order" : "Orders"}
-            </div>
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-              <span className="font-bold text-[#DC012B]">
-                {kpis.pendingOrdersCount} awaiting phone confirmation
-              </span>
-            </div>
-          </div>
-        </div>
+        <article className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-4 flex flex-col justify-between gap-1 h-full">
+          <span className="text-xs font-semibold text-[var(--text-muted)]">Low Stock</span>
+          <p
+            className={`font-headline text-2xl font-bold tabular-nums ${
+              lowStockProducts.length > 0 ? "text-[var(--primary)]" : "text-[var(--secondary)]"
+            }`}
+          >
+            {lowStockProducts.length}
+          </p>
+          <span
+            className={`text-xs font-semibold ${
+              lowStockProducts.length > 0 ? "text-[var(--primary)]" : "text-[var(--secondary)]"
+            }`}
+          >
+            {lowStockProducts.length > 0 ? "Needs restock" : "All stocked"}
+          </span>
+        </article>
+      </section>
 
-        {/* Action-Required Phone Confirmation Banner */}
-        {firstPending ? (
-          <div className="p-5 rounded-3xl bg-[#FFF7ED] dark:bg-[#2A1805] border border-[#FED7AA] dark:border-[#7C2D12] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-            <div className="flex items-center gap-3.5">
-              <div className="p-3 rounded-2xl bg-[#F97316] text-white shrink-0 shadow-xs">
-                <PhoneCall className="w-5 h-5 animate-bounce" />
-              </div>
+      {/* Switchable CMS Workspace Pills */}
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="CMS Workspace Tabs">
+        {cmsTabs.map((tab) => {
+          const active = activeTab === tab.id;
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={active}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-colors duration-[120ms] cursor-pointer ${
+                active
+                  ? "bg-[var(--primary)] text-[var(--on-primary)]"
+                  : "bg-[var(--surface-container-lowest)] text-[var(--text-primary)] border border-[var(--outline-variant)] hover:border-[var(--primary)]"
+              }`}
+            >
+              <Icon className="w-4 h-4 hidden sm:inline" aria-hidden="true" />
+              <span className="hidden sm:inline">{tab.label}</span>
+              <span className="sm:hidden">{tab.mobileLabel}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* PANEL 1: Overview & Hero Banner Editor + Live Operations */}
+      {activeTab === "hero" && (
+        <div className="space-y-6">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Hero Form Editor */}
+            <div className="lg:col-span-7 rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-5 sm:p-6 flex flex-col gap-4">
               <div>
-                <h4 className="font-heading font-black text-sm text-[#9A3412] dark:text-[#FFEDD5]">
-                  {pendingOrders.length} New Order{pendingOrders.length > 1 ? "s" : ""} Awaiting Phone Confirmation
-                </h4>
-                <p className="text-xs text-[#C2410C] dark:text-[#FED7AA] mt-0.5">
-                  Order <strong>#{firstPending.orderNumber || firstPending.id}</strong> by {firstPending.customerName} ({firstPending.customerPhone}) was placed recently. Confirm address before dispatching courier.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2.5 shrink-0">
-              <button
-                onClick={() => handleQuickConfirm(firstPending.id)}
-                className="px-4 py-2 rounded-full bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
-              >
-                Confirm via Phone
-              </button>
-              <Link href="/admin/orders">
-                <Button variant="outline" size="sm" className="text-xs font-bold">
-                  View All Orders
-                </Button>
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <div className="p-4 rounded-3xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-emerald-500 text-white shrink-0">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-              <div>
-                <h4 className="font-heading font-bold text-xs text-emerald-900 dark:text-emerald-200">
-                  All Orders Confirmed
-                </h4>
-                <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                  No orders currently awaiting customer phone verification.
-                </p>
-              </div>
-            </div>
-            <Link href="/admin/orders">
-              <Button variant="outline" size="sm" className="text-xs font-bold">
-                Order Manager
-              </Button>
-            </Link>
-          </div>
-        )}
-
-        {/* Spacious 2-Column Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column (8 of 12 cols = ~67%): Expanded Live Orders Table */}
-          <div className="lg:col-span-8 bg-white dark:bg-[#1B1C24] rounded-3xl border border-[#E8E2DE] dark:border-[#2E303E] p-6 sm:p-7 shadow-sm space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E8E2DE] dark:border-[#2E303E]">
-              <div>
-                <h2 className="font-heading font-black text-lg text-[#18191F] dark:text-white">
-                  Recent Orders
+                <h2 className="font-headline text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+                  Hero section content
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Fulfillment workflow, MFS verification, and Cash on Delivery tracking.
+                <p className="text-sm text-[var(--text-muted)]">
+                  Control the homepage hero headline, safety badge, CTA, and featured showcase banner.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="hero-badge-input" className="text-xs font-semibold text-[var(--text-primary)]">
+                  Safety Badge Text
+                </label>
+                <input
+                  id="hero-badge-input"
+                  type="text"
+                  value={heroBadge}
+                  onChange={(e) => setHeroBadge(e.target.value)}
+                  className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-sm text-[var(--text-primary)] px-3.5 py-2 focus:border-[var(--primary)] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="hero-title-input" className="text-xs font-semibold text-[var(--text-primary)]">
+                  Hero Headline
+                </label>
+                <input
+                  id="hero-title-input"
+                  type="text"
+                  value={heroTitle}
+                  onChange={(e) => setHeroTitle(e.target.value)}
+                  className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-sm text-[var(--text-primary)] px-3.5 py-2 focus:border-[var(--primary)] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="hero-desc-input" className="text-xs font-semibold text-[var(--text-primary)]">
+                  Hero Subheadline
+                </label>
+                <textarea
+                  id="hero-desc-input"
+                  rows={3}
+                  value={heroSubtitle}
+                  onChange={(e) => setHeroSubtitle(e.target.value)}
+                  className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-sm text-[var(--text-primary)] px-3.5 py-2 focus:border-[var(--primary)] focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="hero-cta-input" className="text-xs font-semibold text-[var(--text-primary)]">
+                    Primary Button Label
+                  </label>
+                  <input
+                    id="hero-cta-input"
+                    type="text"
+                    value={heroPrimaryCta}
+                    onChange={(e) => setHeroPrimaryCta(e.target.value)}
+                    className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-sm text-[var(--text-primary)] px-3.5 py-2 focus:border-[var(--primary)] focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="hero-promo-select" className="text-xs font-semibold text-[var(--text-primary)]">
+                    Show Quick Age Pills
+                  </label>
+                  <select
+                    id="hero-promo-select"
+                    value={heroShowAgePills ? "enabled" : "hidden"}
+                    onChange={(e) => setHeroShowAgePills(e.target.value === "enabled")}
+                    className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-sm text-[var(--text-primary)] px-3.5 py-2 focus:border-[var(--primary)] focus:outline-none"
+                  >
+                    <option value="enabled">Enabled (4 Age Stages)</option>
+                    <option value="hidden">Hidden</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Hero Preview Card */}
+            <div className="lg:col-span-5 rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span className="text-[var(--text-muted)]">Live Hero Preview</span>
+                <span className="text-[var(--secondary)]">Desktop &amp; Mobile</span>
+              </div>
+              <div className="relative w-full h-44 rounded-lg overflow-hidden border border-[var(--outline-variant)] bg-[var(--surface-container-low)]">
+                <Image
+                  src={heroImage || "/images/stitch/hero-toys.jpg"}
+                  alt="Hero preview banner"
+                  fill
+                  className="object-cover"
+                  sizes="420px"
+                />
+              </div>
+              <span className="self-start rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] px-2.5 py-1 text-xs font-semibold">
+                {heroBadge}
+              </span>
+              <h3 className="font-headline text-xl font-semibold text-[var(--text-primary)]">
+                {heroTitle}
+              </h3>
+              <p className="text-sm text-[var(--text-muted)] line-clamp-3">{heroSubtitle}</p>
+              <span className="self-start rounded-full bg-[var(--primary)] text-[var(--on-primary)] px-4 py-2 text-xs font-semibold">
+                {heroPrimaryCta}
+              </span>
+            </div>
+          </section>
+
+          {/* Pending Phone Confirmation Alert + Live Recent Orders Table */}
+          {firstPending && (
+            <div className="rounded-xl bg-[var(--accent)]/15 border border-[var(--accent)]/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shrink-0">
+                  <PhoneCall className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-sm text-[var(--text-primary)]">
+                    {pendingOrders.length} New Order{pendingOrders.length > 1 ? "s" : ""} Awaiting Phone Confirmation
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Order <strong className="font-mono">{firstPending.orderNumber}</strong> by{" "}
+                    {firstPending.customerName} ({firstPending.customerPhone}).
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  onClick={() => handleQuickConfirm(firstPending.id)}
+                >
+                  Confirm via Phone
+                </Button>
+                <Link href="/admin/orders">
+                  <Button type="button" size="sm" variant="outline">
+                    View Orders
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Recent Live Orders Card */}
+          <section className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-headline text-lg font-semibold text-[var(--text-primary)]">
+                  Recent Orders &amp; COD Remittance
+                </h2>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Pending Cash in Transit: <strong className="font-mono">{formatPrice(kpis.pendingCashInTransit)}</strong>
                 </p>
               </div>
               <Link href="/admin/orders">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs font-bold hover:border-[#DC012B] hover:text-[#DC012B]"
-                >
-                  <span>Open Full Order Manager</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                <Button variant="outline" size="sm" className="text-xs">
+                  <span>Open Orders Console</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               </Link>
             </div>
 
             {loading ? (
-              <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-2">
-                <Loader2 className="w-6 h-6 animate-spin text-[#DC012B]" />
-                <span className="text-xs font-medium">Loading live orders...</span>
+              <div className="py-10 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--primary)]" />
+                <span>Loading live Turso records...</span>
               </div>
             ) : orders.length === 0 ? (
-              <div className="py-12 text-center text-slate-400">
-                <ShoppingBag className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                <p className="text-xs font-medium">No customer orders placed yet.</p>
-              </div>
+              <p className="py-8 text-center text-sm text-[var(--text-muted)]">
+                No customer orders placed yet.
+              </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-[#E8E2DE] dark:border-[#2E303E] text-slate-400 font-bold uppercase tracking-wider text-[11px]">
-                      <th className="pb-3.5">Order ID &amp; Date</th>
-                      <th className="pb-3.5">Customer &amp; Destination</th>
-                      <th className="pb-3.5">Toys Ordered</th>
-                      <th className="pb-3.5">Amount</th>
-                      <th className="pb-3.5">Status</th>
-                      <th className="pb-3.5">Payment</th>
-                      <th className="pb-3.5 text-right">Actions</th>
+                    <tr className="border-b border-[var(--outline-variant)] text-xs font-semibold text-[var(--text-muted)]">
+                      <th className="py-3 pr-4">Order</th>
+                      <th className="py-3 pr-4">Customer</th>
+                      <th className="py-3 pr-4">Total</th>
+                      <th className="py-3 pr-4">Status</th>
+                      <th className="py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {orders.map((ord) => (
-                      <tr
-                        key={ord.id}
-                        className="hover:bg-[#FAF8F6] dark:hover:bg-[#242531] transition-colors"
-                      >
-                        <td className="py-4">
-                          <span className="font-mono font-bold text-[#DC012B] block text-xs">
-                            {ord.orderNumber || ord.id.slice(0, 8)}
-                          </span>
-                          <span className="text-[11px] text-slate-400">
-                            {new Date(ord.placedAt).toLocaleDateString("en-GB", {
-                              day: "numeric",
-                              month: "short",
-                            })}
-                          </span>
+                  <tbody className="divide-y divide-[var(--surface-container)]">
+                    {orders.slice(0, 6).map((ord) => (
+                      <tr key={ord.id}>
+                        <td className="py-3 pr-4 font-mono text-xs font-semibold text-[var(--primary)]">
+                          {ord.orderNumber || ord.id.slice(0, 8)}
                         </td>
-
-                        <td className="py-4">
-                          <span className="font-bold text-[#18191F] dark:text-white block">
+                        <td className="py-3 pr-4">
+                          <span className="font-semibold text-[var(--text-primary)] block">
                             {ord.customerName}
                           </span>
-                          <span className="text-[11px] text-slate-500 block">{ord.customerPhone}</span>
-                          <span className="text-[10px] text-slate-400 block truncate max-w-[140px]">
-                            {ord.shippingAddress?.city || ord.deliveryZone}
-                          </span>
+                          <span className="text-xs text-[var(--text-muted)]">{ord.customerPhone}</span>
                         </td>
-
-                        <td className="py-4 max-w-[180px] truncate text-slate-700 dark:text-slate-300 font-medium">
-                          {ord.items?.map((i) => i.name).join(", ") || "Toy"}
-                        </td>
-
-                        <td className="py-4 font-black text-[#18191F] dark:text-white text-sm">
+                        <td className="py-3 pr-4 font-mono font-semibold tabular-nums text-[var(--text-primary)]">
                           {formatPrice(ord.total)}
                         </td>
-
-                        <td className="py-4">
-                          <span
-                            className={`inline-block px-2.5 py-1 rounded-full font-bold text-[10px] ${
-                              ord.status === "DELIVERED"
-                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                                : ord.status === "SHIPPED"
-                                ? "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
-                                : ord.status === "CONFIRMED"
-                                ? "bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300"
-                                : ord.status === "CANCELLED"
-                                ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
-                                : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-                            }`}
-                          >
+                        <td className="py-3 pr-4">
+                          <span className="rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] px-2.5 py-0.5 text-xs font-semibold">
                             {ord.status.replace(/_/g, " ")}
                           </span>
                         </td>
-
-                        <td className="py-4">
-                          {ord.paymentMethod === "CASH_ON_DELIVERY" ? (
-                            <span
-                              className={`inline-block px-2.5 py-1 rounded-full font-extrabold text-[10px] ${
-                                ord.codStatus === "COLLECTED"
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
-                                  : "bg-amber-50 text-amber-700 border border-amber-300"
-                              }`}
-                            >
-                              COD: {ord.codStatus}
-                            </span>
-                          ) : (
-                            <span
-                              className={`inline-block px-2.5 py-1 rounded-full font-extrabold text-[10px] ${
-                                ord.paymentStatus === "VERIFIED"
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
-                                  : "bg-purple-50 text-purple-700 border border-purple-300"
-                              }`}
-                            >
-                              {ord.paymentMethod}: {ord.paymentStatus || "PENDING"}
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="py-4 text-right space-x-1.5 whitespace-nowrap">
+                        <td className="py-3 text-right space-x-2 whitespace-nowrap">
                           {ord.status === "PENDING_CONFIRMATION" && (
                             <button
+                              type="button"
                               onClick={() => handleQuickConfirm(ord.id)}
-                              className="px-2.5 py-1 rounded-lg bg-[#DC012B] text-white font-bold text-[11px] hover:bg-[#B80023] transition-colors cursor-pointer"
+                              className="rounded-full bg-[var(--primary)] text-[var(--on-primary)] px-3 py-1 text-xs font-semibold cursor-pointer"
                             >
                               Confirm
                             </button>
@@ -474,16 +553,18 @@ export default function AdminDashboardPage() {
                             ord.paymentMethod === "CASH_ON_DELIVERY" &&
                             ord.codStatus === "UNCOLLECTED" && (
                               <button
+                                type="button"
                                 onClick={() => handleQuickReconcile(ord.id, ord.total)}
-                                className="px-2.5 py-1 rounded-lg bg-[#10B981] text-white font-bold text-[11px] hover:bg-[#059669] transition-colors cursor-pointer"
+                                className="rounded-full bg-[var(--secondary)] text-[var(--on-secondary)] px-3 py-1 text-xs font-semibold cursor-pointer"
                               >
-                                Cash Received
+                                Mark Collected
                               </button>
                             )}
-                          <Link href="/admin/orders">
-                            <button className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
-                              View
-                            </button>
+                          <Link
+                            href="/admin/orders"
+                            className="inline-block rounded-full border border-[var(--outline-variant)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary)]"
+                          >
+                            Details
                           </Link>
                         </td>
                       </tr>
@@ -492,138 +573,211 @@ export default function AdminDashboardPage() {
                 </table>
               </div>
             )}
+          </section>
+        </div>
+      )}
+
+      {/* PANEL 2: Products & Stock CMS */}
+      {activeTab === "products" && (
+        <section className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-headline text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+                Product inventory &amp; pricing
+              </h2>
+              <p className="text-sm text-[var(--text-muted)]">
+                Add, price, or update safety labels for toys across the storefront and catalog.
+              </p>
+            </div>
+            <Link
+              href="/admin/products"
+              className="inline-flex items-center gap-1.5 h-10 rounded-full bg-[var(--primary)] text-[var(--on-primary)] px-4 text-sm font-semibold hover:bg-[var(--primary-container)]"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Manage &amp; Add Toys</span>
+            </Link>
           </div>
 
-          {/* Right Column (4 of 12 cols = ~33%): Delivery Cash & Stock Alerts */}
-          <div className="lg:col-span-4 space-y-6">
-            {/* Delivery & Dispatch Summary */}
-            <div className="bg-white dark:bg-[#1B1C24] rounded-3xl border border-[#E8E2DE] dark:border-[#2E303E] p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E8E2DE] dark:border-[#2E303E]">
-                <h3 className="font-heading font-black text-sm text-[#18191F] dark:text-white flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-[#DC012B]" />
-                  <span>Dispatch &amp; Cash Summary</span>
-                </h3>
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Live Metrics</span>
-              </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-[var(--outline-variant)] text-xs font-semibold text-[var(--text-muted)]">
+                  <th className="py-3 pr-4">Toy Name</th>
+                  <th className="py-3 pr-4">Age Stage</th>
+                  <th className="py-3 pr-4">Safety Tag</th>
+                  <th className="py-3 pr-4">Price (BDT)</th>
+                  <th className="py-3 pr-4">Stock</th>
+                  <th className="py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--surface-container)]">
+                {products.map((prod) => (
+                  <tr key={prod.id}>
+                    <td className="py-3 pr-4 font-semibold text-[var(--text-primary)]">
+                      {prod.name}
+                    </td>
+                    <td className="py-3 pr-4 text-[var(--text-muted)]">
+                      {formatProductAgeLabel(prod.minAgeMonths, prod.maxAgeMonths)}
+                    </td>
+                    <td className="py-3 pr-4 text-[var(--text-muted)]">
+                      {prod.material || (prod.chokingHazard ? "Small Parts Caution" : "Non-toxic verified")}
+                    </td>
+                    <td className="py-3 pr-4 font-mono tabular-nums font-semibold">
+                      {formatPrice(prod.basePrice)}
+                    </td>
+                    <td
+                      className={`py-3 pr-4 tabular-nums font-semibold ${
+                        prod.stock <= 5 ? "text-[var(--primary)]" : "text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {prod.stock <= 5 ? `${prod.stock} left` : prod.stock}
+                    </td>
+                    <td className="py-3">
+                      {prod.stock <= 5 ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] text-[var(--on-accent)] px-2.5 py-1 text-xs font-semibold">
+                          <AlertTriangle className="w-3 h-3" /> Low stock
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] px-2.5 py-1 text-xs font-semibold">
+                          Published
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
-              <div className="space-y-3.5">
-                {/* In Transit */}
-                <div className="p-3.5 rounded-2xl bg-[#FAF8F6] dark:bg-[#242531] border border-[#E8E2DE] dark:border-[#2E303E] flex items-center justify-between">
-                  <div>
-                    <span className="font-bold text-xs text-[#18191F] dark:text-white block">
-                      In Transit / Out for Delivery
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      {inTransitOrders.length} {inTransitOrders.length === 1 ? "Order" : "Orders"}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-black text-xs text-[#F59E0B] block">
-                      {formatPrice(inTransitTotal)}
-                    </span>
-                    <span className="text-[10px] font-bold text-amber-600 uppercase">Pending</span>
-                  </div>
-                </div>
-
-                {/* Ready for Dispatch */}
-                <div className="p-3.5 rounded-2xl bg-[#FAF8F6] dark:bg-[#242531] border border-[#E8E2DE] dark:border-[#2E303E] flex items-center justify-between">
-                  <div>
-                    <span className="font-bold text-xs text-[#18191F] dark:text-white block">
-                      Confirmed &amp; Packing
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      {readyForDispatchOrders.length} {readyForDispatchOrders.length === 1 ? "Order" : "Orders"}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-black text-xs text-[#8B5CF6] block">
-                      {formatPrice(readyTotal)}
-                    </span>
-                    <span className="text-[10px] font-bold text-purple-600 uppercase">To Ship</span>
-                  </div>
-                </div>
-
-                {/* Delivered & Reconciled */}
-                <div className="p-3.5 rounded-2xl bg-[#FAF8F6] dark:bg-[#242531] border border-[#E8E2DE] dark:border-[#2E303E] flex items-center justify-between">
-                  <div>
-                    <span className="font-bold text-xs text-[#18191F] dark:text-white block">
-                      Delivered &amp; Reconciled
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      {collectedOrders.length} {collectedOrders.length === 1 ? "Order" : "Orders"}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-black text-xs text-[#10B981] block">
-                      {formatPrice(collectedTotal)}
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-600 uppercase">
-                      Reconciled
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <Link href="/admin/orders">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs font-bold mt-2 hover:border-[#DC012B] hover:text-[#DC012B]"
-                >
-                  Manage All Orders &amp; Dispatches
-                </Button>
-              </Link>
+      {/* PANEL 3: Categories & Age Stages CMS */}
+      {activeTab === "categories" && (
+        <section className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-headline text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+                Product categories &amp; age stages
+              </h2>
+              <p className="text-sm text-[var(--text-muted)]">
+                Toggle featured category visibility or open full category taxonomy controls.
+              </p>
             </div>
+            <Link
+              href="/admin/categories"
+              className="inline-flex items-center gap-1.5 h-10 rounded-full bg-[var(--primary)] text-[var(--on-primary)] px-4 text-sm font-semibold hover:bg-[var(--primary-container)]"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Edit Categories</span>
+            </Link>
+          </div>
 
-            {/* Warehouse Stock Alerts */}
-            <div className="bg-white dark:bg-[#1B1C24] rounded-3xl border border-[#E8E2DE] dark:border-[#2E303E] p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E8E2DE] dark:border-[#2E303E]">
-                <h3 className="font-heading font-black text-sm text-[#18191F] dark:text-white flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-[#F59E0B]" />
-                  <span>Low Stock Warning</span>
-                </h3>
-                {lowStockProducts.length > 0 && (
-                  <span className="text-[10px] font-bold text-rose-500 uppercase">
-                    {lowStockProducts.length} Items Low
-                  </span>
-                )}
-              </div>
-
-              {lowStockProducts.length === 0 ? (
-                <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 text-center">
-                  <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                    All catalog toys have healthy warehouse stock levels.
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {categories.map((cat) => (
+              <div
+                key={cat.id}
+                className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-base text-[var(--text-primary)] truncate">
+                    {cat.name}
+                  </h3>
+                  <p className="text-sm text-[var(--text-muted)]">
+                    {cat.productCount || 0} toys · /{cat.slug}
                   </p>
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  {lowStockProducts.slice(0, 4).map((p) => (
-                    <div
-                      key={p.id}
-                      className="p-3 rounded-2xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900 flex items-center justify-between"
-                    >
-                      <div className="max-w-[180px]">
-                        <span className="font-bold text-xs text-rose-900 dark:text-rose-200 block truncate">
-                          {p.name}
-                        </span>
-                        <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold">
-                          Only {p.stock} units remaining
-                        </span>
-                      </div>
-                      {isAdminOrSuper && (
-                        <Link href="/admin/inventory">
-                          <button className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold hover:bg-rose-700 transition-colors cursor-pointer">
-                            Restock
-                          </button>
-                        </Link>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+                <input
+                  type="checkbox"
+                  checked={Boolean(cat.isFeatured)}
+                  onChange={() => handleToggleFeaturedCategory(cat)}
+                  aria-label={`Feature ${cat.name}`}
+                  className="rounded text-[var(--primary)] focus:ring-[var(--primary)] w-4 h-4 cursor-pointer shrink-0"
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* PANEL 4: Footer & Hubs CMS */}
+      {activeTab === "footer" && (
+        <section className="rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-headline text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+                Footer &amp; Bangladesh hubs
+              </h2>
+              <p className="text-sm text-[var(--text-muted)]">
+                Update the dark 4-column footer description and Dhaka/Chattogram hub details.
+              </p>
+            </div>
+            {isAdminOrSuper && (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={handlePublishChanges}
+                isLoading={isPublishing}
+              >
+                Publish footer updates
+              </Button>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label htmlFor="footer-bio" className="text-xs font-semibold text-[var(--text-primary)]">
+              Footer Brand Description
+            </label>
+            <textarea
+              id="footer-bio"
+              rows={2}
+              value={footerBio}
+              onChange={(e) => setFooterBio(e.target.value)}
+              className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-sm text-[var(--text-primary)] px-3.5 py-2 focus:border-[var(--primary)] focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 flex flex-col gap-2.5">
+              <h3 className="font-semibold text-base text-[var(--text-primary)]">BD · Dhaka Hub</h3>
+              <input
+                type="text"
+                value={dhakaHubAddress}
+                onChange={(e) => setDhakaHubAddress(e.target.value)}
+                aria-label="Dhaka hub address"
+                className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-sm px-3 py-2"
+              />
+              <input
+                type="text"
+                value={dhakaHubPhone}
+                onChange={(e) => setDhakaHubPhone(e.target.value)}
+                aria-label="Dhaka hub phone"
+                className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-mono text-sm px-3 py-2"
+              />
+            </div>
+
+            <div className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 flex flex-col gap-2.5">
+              <h3 className="font-semibold text-base text-[var(--text-primary)]">
+                BD · Chattogram Hub
+              </h3>
+              <input
+                type="text"
+                value={chattogramHubAddress}
+                onChange={(e) => setChattogramHubAddress(e.target.value)}
+                aria-label="Chattogram hub address"
+                className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-sm px-3 py-2"
+              />
+              <input
+                type="text"
+                value={chattogramHubEmail}
+                onChange={(e) => setChattogramHubEmail(e.target.value)}
+                aria-label="Chattogram hub email"
+                className="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-mono text-sm px-3 py-2"
+              />
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      )}
+    </div>
   );
 }

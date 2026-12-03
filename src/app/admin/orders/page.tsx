@@ -191,10 +191,10 @@ export default function AdminOrdersPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-black text-[#18191F] dark:text-white">
+            <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
               Order Fulfillment &amp; Cash on Delivery
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
               Confirm orders, verify bKash/Nagad transactions, and reconcile COD cash collections.
             </p>
           </div>
@@ -211,15 +211,15 @@ export default function AdminOrdersPage() {
         </div>
 
         {/* Filter Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-[#1B1C24] p-5 rounded-3xl border border-[#E8E2DE] dark:border-[#2E303E] shadow-sm">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[var(--surface-container-lowest)] p-5 rounded-xl border border-[var(--outline-variant)]">
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--outline)] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by order #, name, phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-[#DC012B] bg-[#FAF8F6] dark:bg-[#242531]"
+              className="w-full h-10 pl-10 pr-4 rounded-xl border border-[var(--outline-variant)] text-xs focus:outline-none focus:border-[var(--primary)] bg-[var(--surface-container-low)]"
             />
           </div>
 
@@ -229,10 +229,10 @@ export default function AdminOrdersPage() {
                 <button
                   key={st}
                   onClick={() => setFilterStatus(st)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors cursor-pointer ${
                     filterStatus === st
-                      ? "bg-[#DC012B] text-white shadow-xs"
-                      : "bg-[#FAF8F6] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#DC012B]"
+                      ? "bg-[var(--primary)] text-[var(--on-primary)]"
+                      : "bg-[var(--surface-container-low)] text-[var(--text-muted)] hover:text-[var(--primary)]"
                   }`}
                 >
                   {st.replace(/_/g, " ")}
@@ -243,71 +243,72 @@ export default function AdminOrdersPage() {
         </div>
 
         {/* Orders Table */}
-        <div className="bg-white dark:bg-[#1B1C24] rounded-3xl border border-[#E8E2DE] dark:border-[#2E303E] overflow-hidden shadow-sm">
+        <div className="bg-[var(--surface-container-lowest)] rounded-xl border border-[var(--outline-variant)] overflow-hidden">
           {loading ? (
-            <div className="p-12 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-              <Loader2 className="w-5 h-5 animate-spin text-[#DC012B]" />
+            <div className="p-12 text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-2">
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--primary)]" />
               <span>Loading orders from database...</span>
             </div>
           ) : filteredOrders.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-400">
+            <div className="p-12 text-center text-xs text-[var(--text-muted)]">
               No orders found matching the filter.
             </div>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-[#E8E2DE] dark:border-[#2E303E] bg-[#FAF8F6] dark:bg-[#242531] text-slate-400 font-bold uppercase tracking-wider text-[11px]">
-                  <th className="p-5">Order #</th>
-                  <th className="p-5">Customer &amp; Contact</th>
-                  <th className="p-5">Items</th>
-                  <th className="p-5">Payment &amp; Total</th>
-                  <th className="p-5">Fulfillment Status</th>
-                  <th className="p-5">COD Status</th>
-                  <th className="p-5 text-right">Actions</th>
+                <tr className="border-b border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--text-muted)] font-semibold uppercase tracking-wider text-[11px]">
+                  <th className="p-4">Order #</th>
+                  <th className="p-4">Customer &amp; Contact</th>
+                  <th className="p-4">Items</th>
+                  <th className="p-4">Payment &amp; Total</th>
+                  <th className="p-4">Fulfillment Status</th>
+                  <th className="p-4">COD Status</th>
+                  <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--surface-container)]">
                 {filteredOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-[#FAF8F6] dark:hover:bg-[#242531] transition-colors">
-                    <td className="p-5 font-mono font-bold text-[#DC012B] text-sm">
+                  <tr key={ord.id} className="hover:bg-[var(--surface-container-low)] transition-colors">
+                    <td className="p-4 font-mono font-bold text-[var(--primary)] text-sm">
                       {ord.orderNumber}
                     </td>
-                    <td className="p-5">
-                      <span className="font-bold text-[#18191F] dark:text-white block">
+                    <td className="p-4">
+                      <span className="font-semibold text-[var(--text-primary)] block">
                         {ord.customerName}
                       </span>
-                      <span className="text-[11px] text-slate-400">{ord.customerPhone}</span>
+                      <span className="text-[11px] text-[var(--text-muted)]">{ord.customerPhone}</span>
                     </td>
-                    <td className="p-5 max-w-[200px] truncate text-slate-700 dark:text-slate-300 font-medium">
+                    <td className="p-4 max-w-[200px] truncate text-[var(--text-primary)] font-medium">
                       {ord.items.map((i) => `${i.name} (${i.quantity}x)`).join(", ")}
                     </td>
-                    <td className="p-5">
-                      <span className="font-black text-sm text-[#18191F] dark:text-white block">
+                    <td className="p-4">
+                      <span className="font-mono font-semibold text-sm text-[var(--text-primary)] block tabular-nums">
                         {formatPrice(ord.total)}
                       </span>
-                      <span className="text-[10px] text-slate-400 uppercase font-bold">
+                      <span className="text-[10px] text-[var(--text-muted)] uppercase font-semibold">
                         {ord.paymentMethod.replace(/_/g, " ")}
                       </span>
                       {ord.paymentMethod !== "CASH_ON_DELIVERY" && (
-                        <span className={`inline-block ml-1 px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                        <span className={`inline-block ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           ord.paymentStatus === "VERIFIED"
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]"
                             : ord.paymentStatus === "REJECTED"
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
+                            ? "bg-[var(--danger-subtle)] text-[var(--danger)]"
+                            : "bg-[var(--accent)] text-[var(--on-accent)]"
                         }`}>
                           {ord.paymentStatus || "Awaiting Verification"}
                         </span>
                       )}
                     </td>
-                    <td className="p-5">
+                    <td className="p-4">
                       <select
                         value={ord.status}
                         onChange={(e) =>
                           handleUpdateFulfillment(ord.id, e.target.value as OrderStatus)
                         }
                         disabled={actionLoading}
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold bg-white dark:bg-[#1B1C24] focus:outline-none focus:border-[#DC012B] cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl border border-[var(--outline-variant)] text-xs font-semibold bg-[var(--surface-container-lowest)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
                       >
                         <option value="PENDING_CONFIRMATION">Pending Confirmation</option>
                         <option value="CONFIRMED">Confirmed</option>
@@ -319,21 +320,21 @@ export default function AdminOrdersPage() {
                         <option value="CANCELLED">Cancelled</option>
                       </select>
                     </td>
-                    <td className="p-5">
+                    <td className="p-4">
                       <span
-                        className={`inline-block px-3 py-1 rounded-full text-[11px] font-extrabold ${
+                        className={`inline-block px-3 py-1 rounded-full text-[11px] font-semibold ${
                           ord.codStatus === "COLLECTED"
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                            : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                            ? "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]"
+                            : "bg-[var(--accent)] text-[var(--on-accent)]"
                         }`}
                       >
                         {ord.codStatus}
                       </span>
                     </td>
-                    <td className="p-5 text-right space-x-2">
+                    <td className="p-4 text-right space-x-2">
                       <button
                         onClick={() => setSelectedOrder(ord)}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#DC012B] text-white font-bold text-xs hover:bg-[#B80023] transition-colors cursor-pointer shadow-xs"
+                        className="px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-semibold text-xs hover:bg-[var(--primary-container)] transition-colors cursor-pointer"
                       >
                         Manage
                       </button>
@@ -342,6 +343,7 @@ export default function AdminOrdersPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
 
@@ -350,13 +352,13 @@ export default function AdminOrdersPage() {
           <div className="fixed inset-0 z-50 overflow-hidden flex items-center justify-center p-4">
             <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setSelectedOrder(null)} />
 
-            <div className="relative w-full max-w-2xl bg-white dark:bg-[#1B1C24] rounded-4xl p-6 sm:p-8 shadow-2xl space-y-6 z-10 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="relative w-full max-w-2xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6 z-10 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-4 border-b border-[var(--surface-container)]">
                 <div>
-                  <span className="text-xs font-mono font-bold text-[#DC012B]">
+                  <span className="text-xs font-mono font-bold text-[var(--primary)]">
                     #{selectedOrder.orderNumber}
                   </span>
-                  <h3 className="font-heading font-black text-lg text-[#18191F] dark:text-white">
+                  <h3 className="font-headline font-semibold text-lg text-[var(--text-primary)]">
                     Order Inspection &amp; Reconciliation
                   </h3>
                 </div>
@@ -372,7 +374,7 @@ export default function AdminOrdersPage() {
               <div className="grid grid-cols-2 gap-4 text-xs">
                 <div>
                   <span className="text-slate-400 block font-semibold">Customer</span>
-                  <span className="font-bold text-[#18191F] dark:text-white">{selectedOrder.customerName}</span>
+                  <span className="font-bold text-[var(--text-primary)]">{selectedOrder.customerName}</span>
                   <span className="block text-slate-500">{selectedOrder.customerPhone}</span>
                   <span className="block text-slate-500">{selectedOrder.customerEmail}</span>
                 </div>
@@ -385,7 +387,7 @@ export default function AdminOrdersPage() {
               </div>
 
               {/* Items Snapshot */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 space-y-2 text-xs">
+              <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] space-y-2 text-xs">
                 <span className="font-bold text-slate-400 uppercase tracking-wider block">Items ({selectedOrder.items.length})</span>
                 <div className="space-y-1">
                   {selectedOrder.items.map((it, idx) => (
@@ -395,9 +397,9 @@ export default function AdminOrdersPage() {
                     </div>
                   ))}
                 </div>
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between font-bold text-sm">
+                <div className="pt-2 border-t border-[var(--outline-variant)]/40 flex justify-between font-bold text-sm">
                   <span>Total Payable:</span>
-                  <span className="text-[#DC012B] font-black">{formatPrice(selectedOrder.total)}</span>
+                  <span className="text-[var(--primary)] font-mono font-bold tabular-nums">{formatPrice(selectedOrder.total)}</span>
                 </div>
               </div>
 

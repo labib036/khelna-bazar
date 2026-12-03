@@ -1,78 +1,65 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useLanguage } from "@/lib/i18n";
-import { Sparkles, X, ChevronRight } from "lucide-react";
+import { ShieldCheck, Package } from "lucide-react";
+import { useLanguage, LanguageToggle } from "@/lib/i18n";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import type { PublicStoreSettings } from "@/types/store";
 
-export function AnnouncementBar() {
-  const [isVisible, setIsVisible] = useState(true);
-  const { locale } = useLanguage();
+interface AnnouncementBarProps {
+  settings?: PublicStoreSettings | null;
+}
+
+export function AnnouncementBar({ settings }: AnnouncementBarProps) {
+  const { locale, t } = useLanguage();
   const isBn = locale === "bn";
 
-  useEffect(() => {
-    try {
-      const isDismissed = sessionStorage.getItem("kb_announcement_dismissed");
-      if (isDismissed) {
-        setIsVisible(false);
-      }
-    } catch {
-      // Storage unavailable
-    }
-  }, []);
-
-  if (!isVisible) return null;
-
-  const handleDismiss = () => {
-    setIsVisible(false);
-    try {
-      sessionStorage.setItem("kb_announcement_dismissed", "true");
-    } catch {
-      // Storage unavailable
-    }
-  };
+  if (settings && settings.announcementActive === false) {
+    return null;
+  }
 
   return (
     <aside
-      aria-label="Store Announcement"
-      className="relative w-full bg-[var(--primary)] text-[var(--on-primary)] py-1.5 px-4 text-center text-xs font-bold flex items-center justify-between select-none z-50 shadow-[inset_0_-1px_0_rgba(255,255,255,0.2)] transition-colors"
+      aria-label="Safety and Delivery Trust Strip"
+      className="w-full bg-[var(--secondary)] text-[var(--on-secondary)] py-2 px-4 sm:px-6 border-b border-[var(--secondary-hover)]/30"
     >
-      <div className="max-w-7xl mx-auto flex-1 flex items-center justify-center gap-2 text-center overflow-hidden">
-        <Sparkles className="w-3.5 h-3.5 text-[var(--secondary-container)] shrink-0 animate-pulse" />
-        <p className="truncate text-[11px] sm:text-xs font-bold tracking-tight">
-          {isBn ? (
-            <>
-              ডেলিভারি ম্যানের সামনে পণ্যটি দেখে নিয়ে গ্রহণ করুন • ত্রুটি ধরা পড়লে সাথে সাথে ফেরত ও রিফান্ড • কল/হোয়াটসঅ্যাপ:{" "}
-              <span className="font-extrabold text-[var(--secondary-container)]">
-                01712-039707
-              </span>
-            </>
-          ) : (
-            <>
-              Please inspect your toy at delivery before accepting • Refund for defectives reported at delivery • Helpline:{" "}
-              <span className="font-extrabold text-[var(--secondary-container)]">
-                01712-039707
-              </span>
-            </>
-          )}
-        </p>
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+        {/* Left Safety Assurance */}
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            {isBn
+              ? "১০০% নিরাপদ, নন-টক্সিক ও বয়স-যাচাইকৃত খেলনা"
+              : settings?.announcementText && settings.announcementText.includes("Non-Toxic")
+              ? "100% Non-Toxic & Age-Checked Toys"
+              : settings?.announcementText || "100% Non-Toxic & Age-Checked Toys"}
+          </span>
+        </div>
 
-        <Link
-          href="/pages/return-refund"
-          className="hidden sm:inline-flex items-center gap-0.5 font-extrabold text-[var(--secondary-container)] hover:underline ml-1 shrink-0 text-xs"
-        >
-          <span>{isBn ? "নীতিমালা দেখুন" : "Policy"}</span>
-          <ChevronRight className="w-3 h-3" />
-        </Link>
+        {/* Right Delivery & Utility Controls */}
+        <div className="flex items-center gap-3 sm:gap-5">
+          <span className="hidden md:inline">
+            {isBn ? "ঢাকায় একই দিনে ডেলিভারি" : "Same-Day Delivery in Dhaka"}
+          </span>
+          <span className="hidden sm:inline opacity-90">
+            {isBn
+              ? "বিকাশ · নগদ · ক্যাশ অন ডেলিভারি"
+              : "bKash · Nagad · Cash on Delivery"}
+          </span>
+
+          <div className="hidden md:flex items-center gap-2 pl-3 border-l border-white/25">
+            <Link
+              href="/track-order"
+              className="inline-flex items-center gap-1 text-white/95 hover:text-white hover:underline whitespace-nowrap"
+            >
+              <Package className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t("nav.trackOrder")}</span>
+            </Link>
+            <LanguageToggle className="bg-white/15 border-white/25 text-white [&_button]:text-[11px]" />
+            <ThemeToggle className="bg-white/15 border-white/25" />
+          </div>
+        </div>
       </div>
-
-      <button
-        onClick={handleDismiss}
-        className="text-[var(--on-primary)]/80 hover:text-[var(--on-primary)] p-1 rounded-full transition-colors cursor-pointer shrink-0 min-w-[28px] min-h-[28px] flex items-center justify-center"
-        aria-label="Dismiss announcement banner"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
     </aside>
   );
 }

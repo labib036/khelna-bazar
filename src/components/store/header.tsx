@@ -21,34 +21,28 @@ import {
   User,
   Menu,
   X,
-  ChevronDown,
-  Sparkles,
   Phone,
   Package,
-  Layers,
   ArrowRight,
   ShieldCheck,
-  Truck,
-  ExternalLink,
   Loader2,
+  LayoutDashboard,
 } from "lucide-react";
 
 const AGE_RANGES = [
-  { label: "0-12m", query: "0-12m", icon: "🍼" },
-  { label: "1-2y", query: "1-2y", icon: "🧸" },
-  { label: "3-4y", query: "3-4y", icon: "🎨" },
-  { label: "5-7y", query: "5-7y", icon: "🚀" },
-  { label: "8-11y", query: "8-11y", icon: "🧩" },
-  { label: "12+", query: "12+", icon: "🔬" },
+  { label: "Ages 1–2", query: "1-2" },
+  { label: "Ages 3–5", query: "3-5" },
+  { label: "Ages 6–8", query: "6-8" },
+  { label: "Ages 9–12", query: "9-12" },
 ];
 
-const DEFAULT_CATEGORIES = [
+const MOBILE_CATEGORIES = [
   { id: "all", name: "All Toys", slug: "all" },
-  { id: "new-arrivals", name: "New Arrivals", slug: "all?sort=newest" },
-  { id: "montessori", name: "Montessori & Learning", slug: "baby-toddler" },
   { id: "stem", name: "STEM & Robotics", slug: "stem-robotics" },
-  { id: "blocks", name: "Building Blocks", slug: "building-blocks" },
-  { id: "rc", name: "RC Vehicles", slug: "rc-vehicles" },
+  { id: "blocks", name: "Building Blocks & Lego", slug: "building-blocks" },
+  { id: "baby", name: "Baby & Toddler Montessori", slug: "baby-toddler" },
+  { id: "rc", name: "RC & Diecast Vehicles", slug: "rc-vehicles" },
+  { id: "dolls", name: "Action Figures & Dolls", slug: "action-figures-dolls" },
 ];
 
 interface SearchResultItem {
@@ -65,14 +59,15 @@ export function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const mounted = useMounted();
-  const { t, locale } = useLanguage();
+  const { locale } = useLanguage();
+  const isBn = locale === "bn";
   const sessionResult = useSession();
   const session = sessionResult?.data;
   const user = session?.user;
   const isStaffOrAdmin =
     user?.role === "ADMIN" || user?.role === "STAFF" || user?.role === "SUPER_ADMIN";
 
-  const { toggleCart, getItemCount, getSubtotal } = useCartStore();
+  const { toggleCart, getItemCount } = useCartStore();
   const wishlistCount = useWishlistStore((state) => state.getCount());
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -83,34 +78,23 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
       }
     };
-    window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  // Lock body scroll when mobile menu is open
   useLockBodyScroll(isMobileMenuOpen);
 
-  // Debounced search query
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) {
@@ -128,7 +112,7 @@ export function Header() {
           setSearchResults(data.products || []);
         }
       } catch {
-        // network or search failure
+        // search fetch failed gracefully
       } finally {
         setIsSearching(false);
       }
@@ -137,19 +121,12 @@ export function Header() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Close menus on outside click or escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(e.target as Node)
-      ) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
         setIsSearchFocused(false);
       }
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(e.target as Node)
-      ) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setIsUserMenuOpen(false);
       }
     };
@@ -183,7 +160,7 @@ export function Header() {
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleSearchKeyDown = (e: React.KeyboardEvent) => {
     if (!isSearchFocused || searchResults.length === 0) return;
 
     if (e.key === "ArrowDown") {
@@ -199,117 +176,96 @@ export function Header() {
   };
 
   const itemCount = mounted ? getItemCount() : 0;
-  const cartSubtotal = mounted ? getSubtotal() : 0;
   const countWishlist = mounted ? wishlistCount : 0;
 
+  const navLinks = [
+    { label: isBn ? "হোম" : "Home", href: "/", active: pathname === "/" },
+    {
+      label: isBn ? "বয়স অনুযায়ী কিনুন" : "Shop by Age",
+      href: "/c/all",
+      active: pathname.startsWith("/c/") || pathname === "/deals" || pathname === "/new-arrivals",
+    },
+    {
+      label: isBn ? "স্টেম ও শিক্ষা" : "STEM & Learning",
+      href: "/c/stem-robotics",
+      active: pathname === "/c/stem-robotics",
+    },
+    {
+      label: isBn ? "নিরাপত্তা প্রতিশ্রুতি" : "Parent Safety",
+      href: "/#safety-promise",
+      active: false,
+    },
+  ];
+
   return (
-    <header
-      className={`sticky-header z-40 bg-[var(--surface)]/95 backdrop-blur-md text-[var(--text-primary)] border-b border-[var(--border)] transition-all duration-300 ${
-        isScrolled ? "shadow-md" : "shadow-xs"
-      }`}
-    >
-      {/* ---------------------------------------------------------------------
-          1. TOP UTILITY STRIP (Desktop only)
-      --------------------------------------------------------------------- */}
-      <div className="hidden md:block bg-[var(--surface-container-low)] border-b border-[var(--border)] text-xs text-[var(--text-muted)] py-1.5 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-[1360px] mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            {siteConfig.contact.hotline && (
-              <a
-                href={`tel:${siteConfig.contact.hotline.replace(/[\s-]/g, "")}`}
-                className="flex items-center gap-1.5 hover:text-[var(--primary)] transition-colors font-medium"
-              >
-                <Phone className="w-3.5 h-3.5 text-[var(--primary)]" />
-                <span>Hotline: {siteConfig.contact.hotline}</span>
-              </a>
-            )}
-            <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-              <Truck className="w-3.5 h-3.5" />
-              <span>Cash on Delivery Available</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-5">
-            <Link
-              href="/track-order"
-              className="flex items-center gap-1.5 hover:text-[var(--primary)] transition-colors font-semibold"
+    <header className="sticky top-0 z-40 bg-[var(--surface-container-lowest)] text-[var(--text-primary)] border-b border-[var(--outline-variant)] shadow-xs transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-2.5 md:gap-0">
+        {/* Main Header Row */}
+        <div className="flex items-center justify-between gap-3 lg:gap-6">
+          {/* Left: Mobile Drawer Button + Brand Lockup */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--outline-variant)] hover:border-[var(--primary)] cursor-pointer"
+              aria-label="Open menu"
             >
-              <Package className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>{t("trackOrder")}</span>
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+              <div className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-white border border-[var(--outline-variant)] shrink-0">
+                <Image
+                  src={siteConfig.logo.path}
+                  alt="KhelnaBazar.com.bd logo"
+                  width={44}
+                  height={44}
+                  priority
+                  className="object-cover w-full h-full"
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-heading text-lg sm:text-xl font-bold text-[var(--primary)] leading-tight">
+                  KhelnaBazar
+                </span>
+                <span className="hidden sm:block text-xs font-semibold text-[var(--text-muted)] leading-tight">
+                  {isBn ? "বাংলাদেশ টয় স্টোর" : "Bangladesh Toy Store"}
+                </span>
+              </div>
             </Link>
-
-            <div className="flex items-center gap-2 pl-3 border-l border-[var(--border)]">
-              <LanguageToggle />
-              <ThemeToggle showDropdown />
-            </div>
           </div>
-        </div>
-      </div>
 
-      {/* ---------------------------------------------------------------------
-          2. MAIN HEADER ROW (Stitch Logo, Pill Search, 3D Push Bag, Wishlist)
-      --------------------------------------------------------------------- */}
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div
-          className={`flex items-center justify-between gap-3 sm:gap-6 transition-all duration-300 ${
-            isScrolled ? "h-14 sm:h-16" : "h-16 sm:h-20"
-          }`}
-        >
-          {/* Mobile Menu Hamburger */}
-          <button
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="md:hidden p-2.5 text-[var(--text-muted)] hover:text-[var(--primary)] rounded-full transition-colors cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center"
-            aria-label="Open mobile navigation menu"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
+          {/* Primary Navigation (Desktop) */}
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-6 shrink-0">
+            {navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`text-sm font-semibold whitespace-nowrap transition-colors duration-[120ms] ${
+                  item.active
+                    ? "text-[var(--primary)] border-b-2 border-[var(--primary)] pb-1"
+                    : "text-[var(--text-primary)] hover:text-[var(--primary)]"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
 
-          {/* Stitch Brand Logo Lockup */}
-          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
-            <div className="relative w-11 h-11 sm:w-13 sm:h-13 rounded-full overflow-hidden bg-white p-0.5 border-2 border-[var(--primary)]/20 shadow-xs shrink-0 group-hover:scale-105 transition-transform">
-              <Image
-                src={siteConfig.logo.path}
-                alt="Khelna Bazar Official Logo"
-                width={52}
-                height={52}
-                priority
-                className="object-contain w-full h-full"
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-heading text-lg sm:text-2xl font-black tracking-tight text-[var(--primary)] leading-none">
-                Khelna <span className="text-[var(--text-primary)]">Bazar</span>
-              </span>
-              <span className="text-[10px] font-extrabold tracking-tight text-[var(--secondary)] mt-0.5 hidden sm:block">
-                khelnabazar.com.bd • Joy Toy Boutique
-              </span>
-            </div>
-          </Link>
-
-          {/* Desktop "All Categories" Pill Button */}
-          <Link
-            href="/c/all"
-            className="hidden xl:flex items-center gap-1.5 bg-[var(--surface-container-low)] text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] text-xs font-bold px-4 py-2.5 rounded-full transition-all border border-[var(--border)] shadow-2xs shrink-0"
-          >
-            <Layers className="w-4 h-4 text-[var(--primary)]" />
-            <span>All Categories</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-          </Link>
-
-          {/* Desktop Prominent Pill Search with Live Autocomplete */}
-          <div
-            ref={searchContainerRef}
-            className="hidden md:flex flex-1 max-w-xl relative flex-col gap-1"
-          >
-            <form onSubmit={handleSearchSubmit} className="relative w-full flex items-center">
-              <Search className="absolute left-4 text-[var(--primary)] w-4 h-4 pointer-events-none" />
+          {/* Desktop Searchbar with Autocomplete */}
+          <div ref={searchContainerRef} className="hidden md:block flex-1 max-w-md relative">
+            <form
+              onSubmit={handleSearchSubmit}
+              role="search"
+              className="flex items-center rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] px-4 py-1 focus-within:border-[var(--primary)] focus-within:bg-[var(--surface-container-lowest)] transition-colors duration-[120ms]"
+            >
               <input
-                ref={searchInputRef}
-                type="text"
+                type="search"
+                aria-label="Search toys"
                 placeholder={
-                  locale === "bn"
-                    ? "খেলনা, লেগো, মন্টেসরি বা বয়স দিয়ে খুঁজুন..."
-                    : "Search magical toys, LEGO, plushies, Montessori..."
+                  isBn
+                    ? "লেগো, হট হুইলস, কাঠের ব্লক বা বয়স খুঁজুন..."
+                    : "Search LEGO, Hot Wheels, wooden blocks, or age..."
                 }
                 value={searchQuery}
                 onChange={(e) => {
@@ -317,61 +273,40 @@ export function Header() {
                   setSelectedIndex(-1);
                 }}
                 onFocus={() => setIsSearchFocused(true)}
-                onKeyDown={handleKeyDown}
-                className="w-full h-11 pl-11 pr-24 rounded-full border border-[var(--border)] bg-[var(--surface-container-low)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:bg-[var(--surface)] transition-all shadow-xs"
-                aria-label="Search toy store"
+                onKeyDown={handleSearchKeyDown}
                 autoComplete="off"
+                className="w-full bg-transparent border-0 text-sm text-[var(--text-primary)] placeholder:text-[var(--outline)] focus:ring-0 focus:outline-none py-1.5"
               />
-
-              <button
-                type="button"
-                onClick={() => setIsCommandPaletteOpen(true)}
-                className="hidden lg:flex items-center gap-0.5 absolute right-12 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
-                title="Open Command Palette (Cmd/Ctrl + K)"
-              >
-                <span>⌘K</span>
-              </button>
-
               <button
                 type="submit"
-                className="absolute right-1.5 h-8 px-3 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] flex items-center justify-center transition-colors cursor-pointer shadow-xs font-bold"
-                aria-label="Search"
+                aria-label="Submit search"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[var(--primary)] text-[var(--on-primary)] shrink-0 hover:bg-[var(--primary-container)] transition-colors duration-[120ms] cursor-pointer ml-2"
               >
-                <Search className="w-3.5 h-3.5" />
+                <Search className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>
 
-            {/* Trending Search Keywords Chips */}
-            <div className="flex items-center gap-1 px-3 text-[11px]">
-              <span className="font-extrabold text-[var(--text-muted)] uppercase tracking-wider text-[10px]">
-                Trending:
-              </span>
-              <Link href="/c/building-blocks" className="text-[var(--text-muted)] hover:text-[var(--primary)] font-medium transition-colors">
-                Lego Technic,
-              </Link>
-              <Link href="/c/baby-toddler" className="text-[var(--text-muted)] hover:text-[var(--primary)] font-medium transition-colors">
-                Montessori Wooden,
-              </Link>
-              <Link href="/c/all?sort=deals" className="text-[var(--text-muted)] hover:text-[var(--primary)] font-medium transition-colors">
-                Latim &amp; Spinning Tops
-              </Link>
-            </div>
-
-            {/* Live Autocomplete Dropdown */}
+            {/* Live Autocomplete Popover */}
             {isSearchFocused && (
               <div
                 role="listbox"
-                className="absolute top-16 left-0 right-0 bg-[var(--surface)] text-[var(--text-primary)] rounded-3xl border border-[var(--border)] shadow-xl p-3 z-50 text-xs animate-in fade-in slide-in-from-top-1"
+                className="absolute top-12 left-0 right-0 bg-[var(--surface-container-lowest)] text-[var(--text-primary)] rounded-2xl border border-[var(--outline-variant)] shadow-lg p-3 z-50 text-xs"
               >
                 {searchResults.length > 0 ? (
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[var(--border)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+                    <div className="flex items-center justify-between pb-2 mb-1 border-b border-[var(--surface-container)] text-[11px] font-semibold text-[var(--text-muted)]">
                       <span>Matching Toys ({searchResults.length})</span>
-                      <span className="text-[var(--primary)]">Use ↑↓ arrows to navigate</span>
+                      <button
+                        type="button"
+                        onClick={() => setIsCommandPaletteOpen(true)}
+                        className="text-[var(--primary)] hover:underline cursor-pointer"
+                      >
+                        Quick Jump (⌘K)
+                      </button>
                     </div>
                     {searchResults.map((item, idx) => {
                       const isHighlighted = idx === selectedIndex;
-                      const imgUrl = item.images?.[0]?.url || "/images/khelna-bazar-logo.png";
+                      const imgUrl = item.images?.[0]?.url || "/images/toy-placeholder.svg";
                       const catName = item.categories?.[0]?.name || "Toys";
                       return (
                         <div
@@ -383,14 +318,14 @@ export function Header() {
                             router.push(`/p/${item.slug}`);
                             setIsSearchFocused(false);
                           }}
-                          className={`flex items-center justify-between p-2 rounded-2xl cursor-pointer transition-colors ${
+                          className={`flex items-center justify-between p-2 rounded-xl cursor-pointer transition-colors ${
                             isHighlighted
                               ? "bg-[var(--surface-container-low)] text-[var(--primary)]"
                               : "hover:bg-[var(--surface-container-low)]"
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="relative w-9 h-9 rounded-xl overflow-hidden bg-white shrink-0 border border-[var(--border)]">
+                            <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-[var(--surface-container-low)] shrink-0 border border-[var(--outline-variant)]">
                               <Image
                                 src={imgUrl}
                                 alt={item.name}
@@ -400,360 +335,270 @@ export function Header() {
                               />
                             </div>
                             <div className="min-w-0">
-                              <span className="font-bold text-xs truncate block text-[var(--text-primary)]">
+                              <span className="font-semibold text-sm truncate block text-[var(--text-primary)]">
                                 {item.name}
                               </span>
-                              <span className="text-[10px] text-[var(--text-muted)] block truncate">
+                              <span className="text-xs text-[var(--secondary)] block truncate">
                                 {catName}
                               </span>
                             </div>
                           </div>
-                          <span className="font-black text-sm text-[var(--primary)] shrink-0 ml-3">
+                          <span className="font-mono font-semibold text-sm text-[var(--text-primary)] tabular-nums shrink-0 ml-3">
                             {formatPrice(item.basePrice)}
                           </span>
                         </div>
                       );
                     })}
                   </div>
+                ) : isSearching ? (
+                  <div className="p-4 text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-[var(--primary)]" />
+                    <span>Searching catalog...</span>
+                  </div>
                 ) : (
-                  <div>
-                    {isSearching ? (
-                      <div className="p-4 text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin text-[var(--primary)]" />
-                        <span>Searching catalog...</span>
-                      </div>
-                    ) : (
-                      <div className="p-3 text-center text-xs text-[var(--text-muted)]">
-                        Search toys by title, age group, or brand.
-                      </div>
-                    )}
+                  <div className="p-3 text-center text-xs text-[var(--text-muted)]">
+                    Type at least 2 characters to search toys, brands, or categories.
                   </div>
                 )}
               </div>
             )}
           </div>
 
-          {/* Action Icons (Wishlist, Stitch 3D Push Cart, User) */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Theme Dual-Pill Switcher (Visible on desktop & mobile) */}
-            <ThemeToggle />
-
-            {/* Wishlist Pill */}
+          {/* Right Global Actions */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Wishlist */}
             <Link
               href="/wishlist"
-              className="relative p-2.5 rounded-full bg-[var(--surface-container-low)] hover:bg-[var(--surface-container-high)] text-[var(--text-primary)] hover:text-[var(--primary)] transition-transform hover:scale-105 min-w-[44px] min-h-[44px] flex items-center justify-center shadow-2xs"
-              aria-label={`Wishlist: ${countWishlist} items`}
-              title="My Wishlist"
+              aria-label={`Wishlist (${countWishlist})`}
+              className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[var(--surface-container-lowest)] text-[var(--text-primary)] border border-[var(--outline-variant)] transition-colors duration-[120ms] hover:bg-[var(--surface-variant)] hover:text-[var(--primary)]"
             >
-              <Heart className="w-5 h-5 text-[var(--primary)]" />
+              <Heart className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
               {countWishlist > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-[10px] font-black flex items-center justify-center shadow-xs animate-bounce">
+                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {countWishlist}
                 </span>
               )}
             </Link>
 
-            {/* STITCH SIGNATURE 3D PUSH SHOPPING BAG BUTTON */}
-            <button
-              onClick={toggleCart}
-              type="button"
-              className="flex items-center gap-2 bg-[var(--secondary-container)] text-[var(--on-secondary-fixed)] hover:filter hover:brightness-105 text-xs sm:text-sm font-bold px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full shadow-[0_4px_0_#B45309] active:translate-y-[2px] active:shadow-[0_2px_0_#B45309] transition-all cursor-pointer min-h-[40px] sm:min-h-[44px] select-none"
-              aria-label={`Open shopping cart with ${itemCount} items`}
-            >
-              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-              <span className="hidden sm:inline font-black tabular-nums">
-                {cartSubtotal > 0 ? formatPrice(cartSubtotal) : "৳ 0"}
-              </span>
-              <span className="hidden sm:inline opacity-40">•</span>
-              <span className="px-2 py-0.5 rounded-full bg-[var(--on-secondary-fixed)]/10 text-[11px] font-black">
-                {itemCount} {itemCount === 1 ? "item" : "items"}
-              </span>
-            </button>
+            {/* Sign in / Account Menu (Desktop & Tablet) */}
+            <div className="relative hidden sm:block" ref={userMenuRef}>
+              {mounted && user ? (
+                <button
+                  type="button"
+                  onClick={() => setIsUserMenuOpen((prev) => !prev)}
+                  className="inline-flex items-center justify-center gap-2 h-10 rounded-full bg-[var(--surface-container-lowest)] text-[var(--text-primary)] border border-[var(--outline-variant)] px-4 text-sm font-semibold transition-colors duration-[120ms] hover:bg-[var(--surface-container-low)] cursor-pointer"
+                  aria-label="Account menu"
+                  aria-expanded={isUserMenuOpen}
+                >
+                  <User className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+                  <span className="max-w-[96px] truncate">{user.name?.split(" ")[0] || "Account"}</span>
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center gap-2 h-10 rounded-full bg-[var(--surface-container-lowest)] text-[var(--text-primary)] border border-[var(--outline-variant)] px-4 text-sm font-semibold transition-colors duration-[120ms] hover:bg-[var(--surface-container-low)]"
+                >
+                  <User className="w-4 h-4" aria-hidden="true" />
+                  <span>{isBn ? "লগইন" : "Sign in"}</span>
+                </Link>
+              )}
 
-            {/* User Account Menu Avatar */}
-            <div className="relative" ref={userMenuRef}>
-              <button
-                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-1.5 p-1 rounded-full hover:bg-[var(--surface-container-low)] transition-colors min-w-[44px] min-h-[44px] cursor-pointer"
-                aria-label="User Account Menu"
-                aria-expanded={isUserMenuOpen}
-              >
-                <div className="w-8 h-8 rounded-full bg-[var(--surface-container-high)] border-2 border-[var(--primary)] flex items-center justify-center text-xs font-black text-[var(--primary)] shadow-xs">
-                  {mounted && user?.name ? user.name[0].toUpperCase() : <User className="w-4 h-4" />}
-                </div>
-                <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] hidden sm:block" />
-              </button>
+              {isUserMenuOpen && mounted && user && (
+                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] shadow-lg p-2.5 z-50 text-xs">
+                  <div className="px-3 py-2 border-b border-[var(--surface-container)] mb-1">
+                    <span className="font-semibold text-sm text-[var(--text-primary)] block truncate">
+                      {user.name || "Customer"}
+                    </span>
+                    <span className="text-[11px] text-[var(--text-muted)] block truncate">
+                      {user.email || user.phone}
+                    </span>
+                  </div>
 
-              {isUserMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-xl p-2.5 z-50 text-xs animate-in fade-in zoom-in-95">
-                  {mounted && user ? (
-                    <div className="space-y-1">
-                      <div className="px-3 py-2 border-b border-[var(--border)]">
-                        <span className="font-bold text-[var(--text-primary)] block truncate">
-                          {user.name || "Customer"}
-                        </span>
-                        <span className="text-[10px] text-[var(--text-muted)] block truncate">
-                          {user.email || user.phone}
-                        </span>
-                        <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-[var(--primary)]/10 text-[var(--primary)]">
-                          {user.role}
-                        </span>
-                      </div>
-
-                      {isStaffOrAdmin ? (
-                        <div className="px-3 py-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-[11px] flex items-center gap-2">
-                          <ShieldCheck className="w-4 h-4 shrink-0" />
-                          <span>Admin Preview Active</span>
-                        </div>
-                      ) : (
-                        <>
-                          <Link
-                            href="/dashboard"
-                            onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center gap-2 px-3 py-2 rounded-xl text-[var(--text-primary)] hover:bg-[var(--surface-container-low)] font-medium"
-                          >
-                            <User className="w-4 h-4" />
-                            <span>My Dashboard</span>
-                          </Link>
-
-                          <Link
-                            href="/dashboard/orders"
-                            onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center gap-2 px-3 py-2 rounded-xl text-[var(--text-primary)] hover:bg-[var(--surface-container-low)] font-medium"
-                          >
-                            <Package className="w-4 h-4" />
-                            <span>My Orders</span>
-                          </Link>
-                        </>
-                      )}
-
-                      <button
-                        onClick={async () => {
-                          setIsUserMenuOpen(false);
-                          await signOut({ callbackUrl: "/login" });
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-xl text-red-500 hover:bg-red-500/10 font-bold cursor-pointer"
-                      >
-                        Sign Out
-                      </button>
-                    </div>
+                  {isStaffOrAdmin ? (
+                    <Link
+                      href="/admin/dashboard"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-[var(--secondary)] hover:bg-[var(--surface-container-low)] font-semibold"
+                    >
+                      <LayoutDashboard className="w-4 h-4" />
+                      <span>Open Storefront CMS</span>
+                    </Link>
                   ) : (
-                    <div className="space-y-2 p-1">
+                    <>
                       <Link
-                        href="/login"
+                        href="/dashboard"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full flex items-center justify-center py-2.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-bold text-center shadow-xs"
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl text-[var(--text-primary)] hover:bg-[var(--surface-container-low)] font-semibold"
                       >
-                        Sign In
+                        <User className="w-4 h-4" />
+                        <span>My Account</span>
                       </Link>
                       <Link
-                        href="/register"
+                        href="/dashboard/orders"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full flex items-center justify-center py-2 rounded-full border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--surface-container-low)] font-bold text-center"
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl text-[var(--text-primary)] hover:bg-[var(--surface-container-low)] font-semibold"
                       >
-                        Create Free Account
+                        <Package className="w-4 h-4" />
+                        <span>My Orders</span>
                       </Link>
-                    </div>
+                    </>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsUserMenuOpen(false);
+                      await signOut({ callbackUrl: "/login" });
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl text-[var(--danger)] hover:bg-[var(--danger-subtle)] font-semibold cursor-pointer mt-1"
+                  >
+                    Sign out
+                  </button>
                 </div>
               )}
             </div>
+
+            {/* Shopping Bag Pill Button with Honey Gold Numeric Badge */}
+            <button
+              type="button"
+              onClick={toggleCart}
+              aria-label={`Shopping bag with ${itemCount} items`}
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-10 rounded-full bg-[var(--primary)] text-[var(--on-primary)] px-3 sm:px-4 text-xs sm:text-sm font-semibold transition-colors duration-[120ms] hover:bg-[var(--primary-container)] cursor-pointer shrink-0"
+            >
+              <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{isBn ? "ব্যাগ" : "Bag"}</span>
+              <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-[11px] font-bold tabular-nums">
+                {itemCount}
+              </span>
+            </button>
           </div>
         </div>
 
-        {/* Mobile Full-Width Search Input (Row 2 on mobile) */}
-        <div className="md:hidden pb-3">
-          <form onSubmit={handleSearchSubmit} className="relative w-full">
-            <Search className="absolute left-3.5 top-3 text-[var(--primary)] w-4 h-4 pointer-events-none" />
-            <input
-              type="text"
-              placeholder={locale === "bn" ? "খেলনা, বয়স বা ব্র্যান্ড খুঁজুন..." : "Search toys by title, age, Lego..."}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-10 pr-11 rounded-full border border-[var(--border)] bg-[var(--surface-container-low)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:bg-[var(--surface)]"
-              aria-label="Search toy store"
-            />
-            <button
-              type="submit"
-              className="absolute right-1 top-1 h-8 w-8 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-              aria-label="Search"
-            >
-              <Search className="w-3.5 h-3.5" />
-            </button>
-          </form>
-        </div>
+        {/* Mobile Search Row */}
+        <form
+          onSubmit={handleSearchSubmit}
+          role="search"
+          className="md:hidden flex items-center w-full rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] px-3 py-1 focus-within:border-[var(--primary)] focus-within:bg-[var(--surface-container-lowest)]"
+        >
+          <input
+            type="search"
+            aria-label="Search toys"
+            placeholder={isBn ? "লেগো, হট হুইলস বা বয়স খুঁজুন..." : "Search LEGO, Hot Wheels, or age..."}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-transparent border-0 text-sm text-[var(--text-primary)] placeholder:text-[var(--outline)] focus:ring-0 focus:outline-none py-1"
+          />
+          <button
+            type="submit"
+            aria-label="Submit search"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[var(--primary)] text-[var(--on-primary)] shrink-0 cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </form>
       </div>
 
-      {/* ---------------------------------------------------------------------
-          3. STITCH CATEGORY & AGE QUICK-BAR (Desktop only)
-      --------------------------------------------------------------------- */}
-      <nav
-        aria-label="Category Quick Navigation"
-        className="hidden md:block border-t border-[var(--border)] bg-[var(--surface-container-low)]/80 text-xs font-bold"
-      >
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-11">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {/* Home Link */}
-            <Link
-              href="/"
-              className={`px-3.5 py-1.5 rounded-full transition-all whitespace-nowrap ${
-                pathname === "/"
-                  ? "bg-[var(--primary)] text-[var(--on-primary)] font-black shadow-sm"
-                  : "text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--surface)]"
-              }`}
-            >
-              Home
-            </Link>
-
-            {/* Categories */}
-            {DEFAULT_CATEGORIES.map((cat) => {
-              const isActive = pathname === `/c/${cat.slug}` || (cat.slug === "all" && pathname === "/c/all");
-              return (
-                <Link
-                  key={cat.id}
-                  href={`/c/${cat.slug}`}
-                  className={`px-3.5 py-1.5 rounded-full transition-all whitespace-nowrap ${
-                    isActive
-                      ? "bg-[var(--primary)] text-[var(--on-primary)] font-black shadow-sm"
-                      : "text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--surface)]"
-                  }`}
-                >
-                  {cat.name}
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Shop by Age Pills on Right */}
-          <div className="flex items-center gap-2 shrink-0 pl-4 border-l border-[var(--border)]">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--secondary)] mr-0.5">
-              Age:
-            </span>
-            <div className="flex items-center gap-1">
-              {AGE_RANGES.map((age) => (
-                <Link
-                  key={age.query}
-                  href={`/c/all?age=${age.query}`}
-                  className="px-2.5 py-1 rounded-full bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--secondary-container)] hover:text-[var(--on-secondary-fixed)] text-[11px] font-bold transition-all shadow-2xs border border-[var(--border)] flex items-center gap-1"
-                >
-                  <span>{age.icon}</span>
-                  <span>{age.label}</span>
-                </Link>
-              ))}
-            </div>
-
-            {/* Flash Deals Shortcut */}
-            <Link
-              href="/deals"
-              className="flex items-center gap-1 px-3 py-1 rounded-full bg-rose-500/10 text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white font-black text-xs transition-colors ml-2"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Flash Deals</span>
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      {/* ---------------------------------------------------------------------
-          4. MOBILE DRAWER NAVIGATION
-      --------------------------------------------------------------------- */}
+      {/* Mobile Navigation Drawer */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-black/55"
             onClick={() => setIsMobileMenuOpen(false)}
           />
-          <div className="relative w-80 max-w-[85vw] h-full bg-[var(--surface)] text-[var(--text-primary)] p-5 flex flex-col justify-between overflow-y-auto z-10 shadow-2xl">
+          <div className="relative w-80 max-w-[85vw] h-full bg-[var(--surface-container-lowest)] text-[var(--text-primary)] p-5 flex flex-col justify-between overflow-y-auto z-10 shadow-xl border-r border-[var(--outline-variant)]">
             <div className="space-y-6">
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--surface-container)]">
                 <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2.5">
-                  <div className="relative w-8 h-8 rounded-full overflow-hidden bg-white p-0.5 border border-[var(--border)]">
-                    <Image src={siteConfig.logo.path} alt="Khelna Bazar" width={32} height={32} className="object-contain" />
+                  <div className="relative w-8 h-8 rounded-full overflow-hidden bg-white border border-[var(--outline-variant)]">
+                    <Image src={siteConfig.logo.path} alt="KhelnaBazar" width={32} height={32} className="object-cover" />
                   </div>
-                  <span className="font-heading font-black text-base">
-                    Khelna <span className="text-[var(--primary)]">Bazar</span>
-                  </span>
+                  <span className="font-heading font-bold text-base text-[var(--primary)]">KhelnaBazar</span>
                 </Link>
                 <button
+                  type="button"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-full min-w-[44px] min-h-[44px] flex items-center justify-center"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)] rounded-full cursor-pointer"
                   aria-label="Close navigation menu"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Categories Navigation */}
-              <div className="space-y-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] block">
-                  Top Categories
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
+                  Browse Storefront
                 </span>
-                <Link
-                  href="/c/all"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-between py-2 text-sm font-bold text-[var(--primary)]"
-                >
-                  <span>All Toys &amp; Games</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                {DEFAULT_CATEGORIES.map((cat) => (
+                {MOBILE_CATEGORIES.map((cat) => (
                   <Link
                     key={cat.id}
                     href={`/c/${cat.slug}`}
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center justify-between py-2 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--primary)]"
+                    className="flex items-center justify-between py-2 px-2 rounded-xl text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-container-low)] hover:text-[var(--primary)]"
                   >
                     <span>{cat.name}</span>
+                    <ArrowRight className="w-4 h-4 text-[var(--outline)]" />
                   </Link>
                 ))}
+                <Link
+                  href="/gift-finder"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center justify-between py-2 px-2 rounded-xl text-sm font-semibold text-[var(--secondary)] hover:bg-[var(--surface-container-low)]"
+                >
+                  <span>Gift Finder Quiz</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
 
-              {/* Shop by Age */}
-              <div className="space-y-2 pt-2 border-t border-[var(--border)]">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] block">
+              <div className="space-y-2 pt-3 border-t border-[var(--surface-container)]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
                   Shop by Age
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="flex flex-wrap gap-2">
                   {AGE_RANGES.map((age) => (
                     <Link
                       key={age.query}
                       href={`/c/all?age=${age.query}`}
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="p-2 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border)] text-xs font-bold flex items-center gap-1.5"
+                      className="rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary)]"
                     >
-                      <span>{age.icon}</span>
-                      <span>{age.label}</span>
+                      {age.label}
                     </Link>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* Bottom Actions */}
-            <div className="pt-4 border-t border-[var(--border)] space-y-2.5">
+            <div className="pt-4 border-t border-[var(--surface-container)] space-y-3">
+              {mounted && user && isStaffOrAdmin && (
+                <Link
+                  href="/admin/dashboard"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center justify-center gap-2 w-full py-2.5 rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)] text-xs font-semibold"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Open Storefront CMS</span>
+                </Link>
+              )}
               <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
                 <span>Language / ভাষা</span>
                 <LanguageToggle />
               </div>
               <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-                <span>Theme Mode</span>
-                <ThemeToggle showDropdown />
+                <span>Theme</span>
+                <ThemeToggle />
               </div>
-              {siteConfig.contact.hotline && (
-                <a
-                  href={`tel:${siteConfig.contact.hotline}`}
-                  className="flex items-center gap-2 text-xs font-bold text-[var(--primary)]"
-                >
-                  <Phone className="w-4 h-4" />
-                  <span>Call Hotline: {siteConfig.contact.hotline}</span>
-                </a>
-              )}
+              <a
+                href={`tel:${siteConfig.contact.hotline}`}
+                className="flex items-center gap-2 text-xs font-semibold text-[var(--primary)] pt-1"
+              >
+                <Phone className="w-4 h-4" />
+                <span>Helpline: {siteConfig.contact.hotline}</span>
+              </a>
             </div>
           </div>
         </div>
       )}
 
-      {/* Global Command Palette */}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
