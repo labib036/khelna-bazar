@@ -113,7 +113,7 @@ export async function getOrders(filters?: OrderFilters): Promise<{ orders: Store
         refundDate: (o as any).refundDate ?? null,
         placedAt: o.placedAt,
         updatedAt: o.updatedAt,
-        items: o.items.map((it) => ({
+        items: o.items.map((it: any) => ({
           id: it.id,
           productId: it.productId || "",
           variantId: it.variantId || "",
@@ -126,7 +126,7 @@ export async function getOrders(filters?: OrderFilters): Promise<{ orders: Store
           giftWrap: it.giftWrap,
           lineTotal: it.lineTotal,
         })),
-        events: o.events.map((ev) => ({
+        events: o.events.map((ev: any) => ({
           id: ev.id,
           orderId: ev.orderId,
           type: ev.type,
@@ -211,7 +211,7 @@ export async function getOrderById(orderId: string): Promise<StoreOrder | null> 
       refundDate: (o as any).refundDate ?? null,
       placedAt: o.placedAt,
       updatedAt: o.updatedAt,
-      items: o.items.map((it) => ({
+      items: o.items.map((it: any) => ({
         id: it.id,
         productId: it.productId || "",
         variantId: it.variantId || "",
@@ -224,7 +224,7 @@ export async function getOrderById(orderId: string): Promise<StoreOrder | null> 
         giftWrap: it.giftWrap,
         lineTotal: it.lineTotal,
       })),
-      events: o.events.map((ev) => ({
+      events: o.events.map((ev: any) => ({
         id: ev.id,
         orderId: ev.orderId,
         type: ev.type,

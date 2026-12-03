@@ -3,6 +3,27 @@ import { db } from "@/lib/db";
 import { Metadata } from "next";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
+export const revalidate = 3600;
+
+export function generateStaticParams() {
+  return [
+    "about",
+    "about-us",
+    "toy-safety",
+    "shipping",
+    "shipping-policy",
+    "returns",
+    "returns-policy",
+    "return-refund",
+    "return-refund-policy",
+    "privacy",
+    "privacy-policy",
+    "terms",
+    "terms-and-conditions",
+    "contact",
+  ].map((slug) => ({ slug }));
+}
+
 interface CmsPageProps {
   params: Promise<{
     slug: string;

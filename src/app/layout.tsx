@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { siteConfig } from "@/config/site";
 import "@/styles/globals.css";
 import { Providers } from "@/components/providers";
@@ -39,16 +38,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const cookieStore = await cookies();
-  const initialLang = cookieStore.get("kb_lang")?.value === "bn" ? "bn" : "en";
-
   return (
-    <html lang={initialLang} className="scroll-smooth" suppressHydrationWarning>
+    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -56,7 +52,8 @@ export default async function RootLayout({
               (function() {
                 try {
                   var lang = localStorage.getItem('kb_lang');
-                  if (lang) { document.documentElement.lang = lang; }
+                  if (!lang && document.cookie.indexOf('kb_lang=bn') !== -1) { lang = 'bn'; }
+                  if (lang === 'bn' || lang === 'en') { document.documentElement.lang = lang; }
                   var stored = localStorage.getItem('kb_theme');
                   var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
                   var isDark = stored === 'dark' || ((!stored || stored === 'system') && prefersDark);

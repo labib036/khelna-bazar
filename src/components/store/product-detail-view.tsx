@@ -43,9 +43,14 @@ import { useLanguage } from "@/lib/i18n";
 interface ProductDetailViewProps {
   product: ToyProduct;
   relatedProducts: ToyProduct[];
+  initialSettings?: PublicStoreSettings | null;
 }
 
-export function ProductDetailView({ product, relatedProducts }: ProductDetailViewProps) {
+export function ProductDetailView({
+  product,
+  relatedProducts,
+  initialSettings = null,
+}: ProductDetailViewProps) {
   const router = useRouter();
   const { t, locale } = useLanguage();
   const isBn = locale === "bn";
@@ -65,9 +70,10 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
   const [activeTab, setActiveTab] = useState<"features" | "box" | "specs" | "reviews">("features");
   const [selectedDistrict, setSelectedDistrict] = useState("Dhaka");
   const [isRotating, setIsRotating] = useState(false);
-  const [publicSettings, setPublicSettings] = useState<PublicStoreSettings | null>(null);
+  const [publicSettings, setPublicSettings] = useState<PublicStoreSettings | null>(initialSettings);
 
   useEffect(() => {
+    if (initialSettings) return;
     let active = true;
     getPublicSettingsAction().then((res) => {
       if (active && res.success && res.settings) {
@@ -77,7 +83,7 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialSettings]);
 
   const currentVariant =
     product.variants?.find((v) => v.id === selectedVariantId) ||

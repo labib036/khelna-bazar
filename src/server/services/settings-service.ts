@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { cachedData, invalidateCacheTag } from "@/lib/cache";
 import { StoreSettings, PublicStoreSettings } from "@/types/store";
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
@@ -36,7 +37,7 @@ const SETTINGS_KEY = "store_general_settings";
  * Retrieves store settings from the database.
  * Falls back to DEFAULT_STORE_SETTINGS if settings have not been initialized yet.
  */
-export async function getStoreSettings(): Promise<StoreSettings> {
+async function loadStoreSettings(): Promise<StoreSettings> {
   try {
     const settingRecord = await db.setting.findUnique({
       where: { key: SETTINGS_KEY },
@@ -63,6 +64,12 @@ export async function getStoreSettings(): Promise<StoreSettings> {
 
   return DEFAULT_STORE_SETTINGS;
 }
+
+export const getStoreSettings = cachedData(
+  loadStoreSettings,
+  ["store-settings"],
+  { tags: ["settings"], revalidate: 300 }
+);
 
 /**
  * Retrieves public safe subset of store settings for customer storefront.
@@ -118,6 +125,8 @@ export async function updateStoreSettings(updates: Partial<StoreSettings>): Prom
       value: merged as unknown as object,
     },
   });
+
+  invalidateCacheTag("settings");
 
   return merged;
 }

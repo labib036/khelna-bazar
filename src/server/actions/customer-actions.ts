@@ -57,8 +57,8 @@ export async function getCustomersAction(params?: { query?: string; page?: numbe
     ]);
 
     const mapped = users.map((u) => {
-      const deliveredOrders = u.orders.filter((o) => o.status === "DELIVERED");
-      const totalSpend = deliveredOrders.reduce((acc, o) => acc + o.total, 0);
+      const deliveredOrders = u.orders.filter((o: any) => o.status === "DELIVERED");
+      const totalSpend = deliveredOrders.reduce((acc: number, o: any) => acc + o.total, 0);
 
       return {
         id: u.id,

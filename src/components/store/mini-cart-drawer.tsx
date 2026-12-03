@@ -13,7 +13,6 @@ import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { EmptyCartIllustration } from "@/components/ui/illustrations";
 import { toast } from "sonner";
-import confetti from "canvas-confetti";
 import {
   X,
   ShoppingBag,

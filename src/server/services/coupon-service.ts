@@ -1,5 +1,4 @@
-import { db } from "@/lib/db";
-import { Prisma } from "@prisma/client";
+import { db, type DbTransaction } from "@/lib/db";
 
 export interface CouponValidationResult {
   valid: boolean;
@@ -87,7 +86,7 @@ export async function validateCoupon(
  */
 export async function incrementCouponUsage(
   code: string,
-  tx?: Prisma.TransactionClient
+  tx?: DbTransaction
 ): Promise<void> {
   const client = tx || db;
   await client.coupon.update({

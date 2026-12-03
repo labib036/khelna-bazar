@@ -1,30 +1,17 @@
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import { db } from "@/lib/db";
 
 /**
- * Production-Safe Essential Seed Script
+ * Production-Safe Essential Seed Script (Turso / libSQL)
  *
  * Populates ONLY core infrastructure without overwriting owner changes:
  * 1. Default Store Settings (only if not already created)
  * 2. Official Category Taxonomy (only if not already created)
  * 3. Default Policy Pages / CMS shells (only if not already created)
- *
- * STRICT POLICY:
- * - NO unapproved default shipping rates (60, 120, 1500, etc.)
- * - NO unapproved coupons (KHELNA10 removed)
- * - NO demo users or hardcoded passwords
- * - NO fake customers, orders, reviews, or ratings
- * - NO overwriting of existing owner-maintained content
- *
- * Primary Administrator is provisioned exclusively via: `npm run admin:create`.
  */
 async function main() {
-  console.log("🚀 Starting Khelna Bazar Essential Production Seeder...");
+  console.log("🚀 Starting Khelna Bazar Essential Production Seeder (Turso)...");
 
-  // 1. Store Settings (Non-destructive check)
-  console.log("⚙️  Checking store configuration settings...");
-  const existingSettings = await prisma.setting.findUnique({
+  const existingSettings = await db.setting.findUnique({
     where: { key: "store_general_settings" },
   });
 
@@ -62,7 +49,7 @@ async function main() {
       tiktokUrl: "",
     };
 
-    await prisma.setting.create({
+    await db.setting.create({
       data: {
         key: "store_general_settings",
         value: defaultSettings,
@@ -73,8 +60,6 @@ async function main() {
     console.log("ℹ️  Store settings already exist. Preserving existing settings without overwrite.");
   }
 
-  // 2. Official Category Taxonomy (Non-destructive check)
-  console.log("📁 Initializing official category taxonomy...");
   const categories = [
     {
       name: "STEM & Robotics",
@@ -135,17 +120,15 @@ async function main() {
   ];
 
   for (const cat of categories) {
-    const existing = await prisma.category.findUnique({
+    const existing = await db.category.findUnique({
       where: { slug: cat.slug },
     });
     if (!existing) {
-      await prisma.category.create({ data: cat });
+      await db.category.create({ data: cat });
     }
   }
   console.log("✅ Category taxonomy verified.");
 
-  // 3. Default Policy Pages / CMS Shells (Part 6 Compliant, Non-destructive)
-  console.log("📜 Initializing legal and policy page shells...");
   const policyPages = [
     {
       slug: "terms",
@@ -180,11 +163,11 @@ async function main() {
   ];
 
   for (const page of policyPages) {
-    const existing = await prisma.page.findUnique({
+    const existing = await db.page.findUnique({
       where: { slug: page.slug },
     });
     if (!existing) {
-      await prisma.page.create({
+      await db.page.create({
         data: {
           slug: page.slug,
           title: page.title,
@@ -195,9 +178,7 @@ async function main() {
     }
   }
   console.log("✅ Policy shells verified.");
-
   console.log("✅ Essential production seeding completed successfully!");
-  console.log("ℹ️  To provision staff or admin accounts, run: npm run admin:create");
 }
 
 main()
@@ -206,5 +187,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.$disconnect();
   });

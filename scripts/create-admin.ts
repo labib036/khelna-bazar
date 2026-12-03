@@ -1,8 +1,8 @@
-import { PrismaClient, Role } from "@prisma/client";
+import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
+import crypto from "node:crypto";
 
-const prisma = new PrismaClient();
+type Role = "CUSTOMER" | "STAFF" | "ADMIN" | "SUPER_ADMIN";
 
 function generateSecurePassword(): string {
   return crypto.randomBytes(12).toString("base64url").slice(0, 16) + "!A1";
@@ -24,7 +24,6 @@ async function main() {
     process.exit(1);
   }
 
-  // Validate phone format
   const phone = rawPhone.replace(/[\s\-()]/g, "");
   if (!/^(\+?88)?01[3-9]\d{8}$/.test(phone)) {
     console.error("❌ Error: Invalid Bangladeshi mobile number format. Expected: 01[3-9]XXXXXXXX");
@@ -32,17 +31,17 @@ async function main() {
   }
 
   const roleInput = (process.env.ADMIN_ROLE || process.argv[6] || "").toUpperCase();
-  let role: Role = Role.SUPER_ADMIN;
+  let role: Role = "SUPER_ADMIN";
   if (roleInput === "STAFF") {
-    role = Role.STAFF;
+    role = "STAFF";
   } else if (roleInput === "ADMIN") {
-    role = Role.ADMIN;
+    role = "ADMIN";
   }
 
   const password = providedPassword || generateSecurePassword();
   const passwordHash = await bcrypt.hash(password, 12);
 
-  const user = await prisma.user.upsert({
+  const user = await db.user.upsert({
     where: { email },
     update: {
       name,
@@ -83,5 +82,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.$disconnect();
   });

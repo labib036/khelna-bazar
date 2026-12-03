@@ -1,10 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { Shield, ArrowRight } from "lucide-react";
-import { auth } from "@/lib/auth";
+import { useSession } from "next-auth/react";
 
-export async function AdminPreviewBanner() {
-  const session = await auth();
-  const user = session?.user;
+export function AdminPreviewBanner() {
+  const sessionResult = useSession();
+  const user = sessionResult?.data?.user;
   const isPrivileged =
     user?.role === "STAFF" || user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
   if (!isPrivileged) return null;

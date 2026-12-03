@@ -2,6 +2,7 @@
 
 import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/permissions";
+import { invalidateCacheTag } from "@/lib/cache";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getProducts } from "@/server/services/product-service";
@@ -212,6 +213,8 @@ export async function saveProduct(input: ProductInput) {
         return prod;
       });
 
+      invalidateCacheTag("products");
+      invalidateCacheTag("categories");
       revalidatePath("/admin/products");
       revalidatePath("/admin/inventory");
       revalidatePath("/");
@@ -286,6 +289,8 @@ export async function saveProduct(input: ProductInput) {
         return prod;
       });
 
+      invalidateCacheTag("products");
+      invalidateCacheTag("categories");
       revalidatePath("/admin/products");
       revalidatePath("/admin/inventory");
       revalidatePath("/");
@@ -327,6 +332,8 @@ export async function deleteProduct(productId: string) {
       },
     });
 
+    invalidateCacheTag("products");
+    invalidateCacheTag("categories");
     revalidatePath("/admin/products");
     revalidatePath("/admin/inventory");
     revalidatePath("/");
@@ -388,6 +395,7 @@ export async function updateVariantStock(variantId: string, delta: number) {
       where: { id: variantId },
       data: { stock: newStock },
     });
+    invalidateCacheTag("products");
     revalidatePath("/admin/inventory");
     return { success: true, stock: newStock };
   } catch (error: any) {

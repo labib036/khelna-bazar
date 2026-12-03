@@ -1,7 +1,8 @@
 import { db } from "@/lib/db";
+import { cachedData } from "@/lib/cache";
 import { ToyProduct, StoreCategory } from "@/types/store";
 
-export async function getProducts(params?: {
+export interface ProductQueryParams {
   category?: string;
   ageRange?: string; // e.g. "0-12m", "1-2y", "3-4y", "5-7y", "8-11y", "12+"
   minPrice?: number;
@@ -12,7 +13,9 @@ export async function getProducts(params?: {
   isDeal?: boolean;
   limit?: number;
   page?: number;
-}): Promise<{ products: ToyProduct[]; total: number }> {
+}
+
+async function queryProducts(params?: ProductQueryParams): Promise<{ products: ToyProduct[]; total: number }> {
   try {
     // Attempt Prisma database lookup
     const whereClause: any = {
@@ -99,7 +102,7 @@ export async function getProducts(params?: {
     ]);
 
     if (dbProducts && dbProducts.length > 0) {
-      const mapped: ToyProduct[] = dbProducts.map((p) => ({
+      const mapped: ToyProduct[] = dbProducts.map((p: any) => ({
         id: p.id,
         name: p.name,
         slug: p.slug,
@@ -122,9 +125,9 @@ export async function getProducts(params?: {
         soldCount: p.soldCount,
         isFeatured: p.isFeatured,
         isDeal: p.isDeal,
-        stock: p.variants.reduce((sum, v) => sum + v.stock, 0),
-        images: p.images.map((img) => img.url),
-        variants: p.variants.map((v) => ({
+        stock: p.variants.reduce((sum: number, v: any) => sum + v.stock, 0),
+        images: p.images.map((img: any) => img.url),
+        variants: p.variants.map((v: any) => ({
           id: v.id,
           sku: v.sku,
           title: v.title,
@@ -132,7 +135,7 @@ export async function getProducts(params?: {
           comparePrice: v.comparePrice,
           stock: v.stock,
         })),
-        attributes: p.attributes.map((a) => ({ name: a.name, value: a.value })),
+        attributes: p.attributes.map((a: any) => ({ name: a.name, value: a.value })),
       }));
 
       return { products: mapped, total };
@@ -145,7 +148,25 @@ export async function getProducts(params?: {
   }
 }
 
-export async function getProductBySlug(slug: string): Promise<ToyProduct | null> {
+const getCachedProducts = cachedData(
+  (serializedKey: string) => {
+    const parsed = serializedKey ? (JSON.parse(serializedKey) as ProductQueryParams) : undefined;
+    return queryProducts(parsed);
+  },
+  ["store-products"],
+  { tags: ["products"], revalidate: 300 }
+);
+
+export async function getProducts(params?: ProductQueryParams): Promise<{ products: ToyProduct[]; total: number }> {
+  if (params?.query) {
+    // Search queries bypass static data cache to keep arbitrary queries unbounded
+    return queryProducts(params);
+  }
+  const key = params ? JSON.stringify(params) : "";
+  return getCachedProducts(key);
+}
+
+async function queryProductBySlug(slug: string): Promise<ToyProduct | null> {
   try {
     const dbProduct = await db.product.findFirst({
       where: { slug, deletedAt: null },
@@ -182,9 +203,9 @@ export async function getProductBySlug(slug: string): Promise<ToyProduct | null>
         soldCount: dbProduct.soldCount,
         isFeatured: dbProduct.isFeatured,
         isDeal: dbProduct.isDeal,
-        stock: dbProduct.variants.reduce((sum, v) => sum + v.stock, 0),
-        images: dbProduct.images.map((img) => img.url),
-        variants: dbProduct.variants.map((v) => ({
+        stock: dbProduct.variants.reduce((sum: number, v: any) => sum + v.stock, 0),
+        images: dbProduct.images.map((img: any) => img.url),
+        variants: dbProduct.variants.map((v: any) => ({
           id: v.id,
           sku: v.sku,
           title: v.title,
@@ -192,7 +213,7 @@ export async function getProductBySlug(slug: string): Promise<ToyProduct | null>
           comparePrice: v.comparePrice,
           stock: v.stock,
         })),
-        attributes: dbProduct.attributes.map((a) => ({ name: a.name, value: a.value })),
+        attributes: dbProduct.attributes.map((a: any) => ({ name: a.name, value: a.value })),
       };
     }
     return null;
@@ -202,7 +223,13 @@ export async function getProductBySlug(slug: string): Promise<ToyProduct | null>
   }
 }
 
-export async function getCategories(): Promise<StoreCategory[]> {
+export const getProductBySlug = cachedData(
+  queryProductBySlug,
+  ["store-product-by-slug"],
+  { tags: ["products"], revalidate: 300 }
+);
+
+async function queryCategories(): Promise<StoreCategory[]> {
   try {
     const dbCategories = await db.category.findMany({
       where: { parentId: null },
@@ -214,14 +241,14 @@ export async function getCategories(): Promise<StoreCategory[]> {
     });
 
     if (dbCategories && dbCategories.length > 0) {
-      return dbCategories.map((c) => ({
+      return dbCategories.map((c: any) => ({
         id: c.id,
         name: c.name,
         slug: c.slug,
         description: c.description || "",
         image: c.image || null,
         itemCount: c._count.products,
-        children: c.children.map((ch) => ({ name: ch.name, slug: ch.slug })),
+        children: c.children.map((ch: any) => ({ name: ch.name, slug: ch.slug })),
       }));
     }
     return [];
@@ -230,3 +257,9 @@ export async function getCategories(): Promise<StoreCategory[]> {
     return [];
   }
 }
+
+export const getCategories = cachedData(
+  queryCategories,
+  ["store-categories"],
+  { tags: ["categories"], revalidate: 300 }
+);

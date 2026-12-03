@@ -166,8 +166,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role === "ADMIN" ||
         token.role === "SUPER_ADMIN";
 
-      // Re-verify if older than 60s or if user holds a privileged role
-      if (token.id && (now - lastRefreshed > 60 || isPrivileged)) {
+      // Re-verify if older than 60s (10s for privileged roles)
+      const refreshInterval = isPrivileged ? 10 : 60;
+      if (token.id && now - lastRefreshed > refreshInterval) {
         try {
           const freshUser = await db.user.findUnique({
             where: { id: token.id as string },

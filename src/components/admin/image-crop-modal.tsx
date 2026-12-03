@@ -216,7 +216,7 @@ export function ImageCropModal({
     const dy = (e.clientY - dragStartRef.current.mouseY) / rect.height;
 
     const b = dragStartRef.current.box;
-    let next = { ...cropBox };
+    const next = { ...cropBox };
 
     const minSize = 0.15; // minimum 15% of container
 

@@ -1,5 +1,4 @@
-import { db } from "@/lib/db";
-import { Prisma } from "@prisma/client";
+import { db, type DbTransaction } from "@/lib/db";
 
 export interface StockAdjustmentInput {
   variantId: string;
@@ -14,7 +13,7 @@ export interface StockAdjustmentInput {
  */
 export async function adjustVariantStock(
   input: StockAdjustmentInput,
-  tx?: Prisma.TransactionClient
+  tx?: DbTransaction
 ) {
   const client = tx || db;
 

@@ -50,14 +50,17 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
-    const formattedProducts = products.map((p) => ({
+    const formattedProducts = products.map((p: any) => ({
       id: p.id,
       name: p.name,
       slug: p.slug,
+      basePrice: p.basePrice,
       price: p.basePrice,
       comparePrice: p.comparePrice,
-      image: p.images[0]?.url || "",
-      category: p.categories[0]?.name || "Toys",
+      images: p.images || [],
+      image: p.images?.[0]?.url || "",
+      categories: p.categories || [],
+      category: p.categories?.[0]?.name || "Toys",
     }));
 
     return NextResponse.json(

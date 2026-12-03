@@ -21,11 +21,11 @@ export function validateProductionConfig(isProduction = process.env.NODE_ENV ===
     return { valid: true, errors: [], warnings: ["Running in non-production mode (Launch Guard active in permissive mode)."] };
   }
 
-  // 1. Database Connection String
-  const dbUrl = process.env.DATABASE_URL;
+  // 1. Database Connection String (Turso libSQL or legacy DATABASE_URL)
+  const dbUrl = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL;
   if (!dbUrl || dbUrl.trim() === "") {
-    errors.push("CRITICAL: DATABASE_URL is missing. Production deployment requires a valid PostgreSQL connection string.");
-  } else if (dbUrl.includes("YOUR_PASSWORD") || dbUrl.includes("ep-sample")) {
+    errors.push("CRITICAL: DATABASE_URL is missing. Production deployment requires a valid Turso database URL (TURSO_DATABASE_URL or DATABASE_URL).");
+  } else if (dbUrl.includes("YOUR_PASSWORD") || dbUrl.includes("ep-sample") || dbUrl.includes("your-db-name")) {
     errors.push("CRITICAL: DATABASE_URL contains placeholder values from .env.example.");
   }
 

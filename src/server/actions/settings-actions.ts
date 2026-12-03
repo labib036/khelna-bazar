@@ -3,6 +3,7 @@
 import { updateStoreSettings, getStoreSettings, getPublicStoreSettings } from "@/server/services/settings-service";
 import { assertPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
+import { invalidateCacheTag } from "@/lib/cache";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -107,6 +108,7 @@ export async function saveSettings(updates: unknown) {
       },
     });
 
+    invalidateCacheTag("settings");
     revalidatePath("/admin/settings");
     revalidatePath("/admin");
     revalidatePath("/");

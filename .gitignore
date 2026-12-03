@@ -39,3 +39,4 @@ design-handoff/
 design-md/
 .agents/
 
+.env*

@@ -5,7 +5,13 @@ import { assertPermission } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { validateCoupon } from "@/server/services/coupon-service";
-import { CouponType } from "@prisma/client";
+
+const CouponType = {
+  PERCENTAGE: "PERCENTAGE",
+  FIXED: "FIXED",
+  FREE_SHIPPING: "FREE_SHIPPING",
+} as const;
+type CouponType = (typeof CouponType)[keyof typeof CouponType];
 
 export async function validateCouponAction(code: string, subtotal: number, shippingFee = 0) {
   try {

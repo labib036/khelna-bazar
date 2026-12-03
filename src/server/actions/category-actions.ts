@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { isStaffRole, isAdminRole } from "@/lib/authorization-guards";
+import { invalidateCacheTag } from "@/lib/cache";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -89,6 +90,8 @@ export async function saveCategoryAction(input: CategoryInput) {
       });
     }
 
+    invalidateCacheTag("categories");
+    invalidateCacheTag("products");
     revalidatePath("/admin/categories");
     revalidatePath("/");
     revalidatePath("/c/all");
@@ -125,6 +128,8 @@ export async function deleteCategoryAction(categoryId: string) {
       where: { id: categoryId },
     });
 
+    invalidateCacheTag("categories");
+    invalidateCacheTag("products");
     revalidatePath("/admin/categories");
     revalidatePath("/");
     return { success: true };
