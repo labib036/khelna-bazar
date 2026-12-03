@@ -47,16 +47,16 @@ export function AnnouncementBar({ settings }: AnnouncementBarProps) {
               : "bKash · Nagad · Cash on Delivery"}
           </span>
 
-          <div className="hidden md:flex items-center gap-2 pl-3 border-l border-white/25">
+          <div className="hidden md:flex items-center gap-2 pl-3 border-l border-[var(--on-secondary)]/25">
             <Link
               href="/track-order"
-              className="inline-flex items-center gap-1 text-white/95 hover:text-white hover:underline whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-[var(--on-secondary)] opacity-90 hover:opacity-100 hover:underline whitespace-nowrap"
             >
               <Package className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t("nav.trackOrder")}</span>
             </Link>
-            <LanguageToggle className="bg-white/15 border-white/25 text-white [&_button]:text-[11px]" />
-            <ThemeToggle className="bg-white/15 border-white/25" />
+            <LanguageToggle className="bg-[var(--surface-container-lowest)] border-[var(--outline-variant)] [&_button]:text-[11px]" />
+            <ThemeToggle className="bg-[var(--surface-container-lowest)] border-[var(--outline-variant)]" />
           </div>
         </div>
       </div>

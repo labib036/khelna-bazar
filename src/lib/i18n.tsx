@@ -108,7 +108,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
         aria-pressed={locale === "en"}
         className={`px-2.5 py-1 rounded-md transition-all cursor-pointer font-bold ${
           locale === "en"
-            ? "bg-[var(--primary)] text-white shadow-xs"
+            ? "bg-[var(--primary)] text-[var(--on-primary)] shadow-xs"
             : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
         }`}
       >
@@ -120,7 +120,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
         aria-pressed={locale === "bn"}
         className={`px-2.5 py-1 rounded-md transition-all cursor-pointer font-bengali font-bold ${
           locale === "bn"
-            ? "bg-[var(--primary)] text-white shadow-xs"
+            ? "bg-[var(--primary)] text-[var(--on-primary)] shadow-xs"
             : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
         }`}
       >
